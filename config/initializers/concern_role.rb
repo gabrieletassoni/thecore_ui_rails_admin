@@ -12,7 +12,7 @@ module ThecoreUiRailsAdminRoleConcern
             desc I18n.t("activerecord.descriptions.role")
             
             field :name
-            field :permissions#, :selectize
+            field :permissions
 
             list do
                 field :created_at

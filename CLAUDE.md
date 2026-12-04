@@ -36,6 +36,8 @@ docs/adr/  docs/agents/
 # One-time: create the Postgres test database (from test/dummy)
 (cd test/dummy && RAILS_ENV=test bin/rails db:create)
 
+# A test DB of your own (parallel runs): THECORE_UI_RA_TEST_DB=<name> on db:create and on the test commands
+
 # Run the whole suite (from inside the submodule directory), as CI does;
 # JUNIT_REPORT_DIR=tmp/junit also writes the JUnit XML
 bin/test

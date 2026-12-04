@@ -9,7 +9,9 @@ config, gem, or database file anymore. `test/dummy/config/database.yml` points a
 `PGHOST`/`PGPORT`/`PGUSER`/`PGPASSWORD`, defaulting to `db`/`5432`/`postgres`/`postgres`).
 Because `DATABASE_URL` overrides `database.yml` and the devcontainer points it at the host app's
 own dev database, `test/dummy/config/boot.rb` rewrites any `postgres*` `DATABASE_URL` to keep its
-server/credentials but swap the database name for `thecore_ui_rails_admin_<RAILS_ENV>` — in
+server/credentials but swap the database name for `thecore_ui_rails_admin_<RAILS_ENV>` (in test,
+`THECORE_UI_RA_TEST_DB` when set, also honoured by `database.yml`, so parallel runs can each use
+their own database) — in
 boot.rb rather than the test helper so every entry point (`bin/rails db:*`, `db:test:prepare`
 subprocesses) is covered. The test database must be created once
 (`cd test/dummy && RAILS_ENV=test bin/rails db:create`); tables are created by the test files

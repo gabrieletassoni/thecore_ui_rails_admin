@@ -88,7 +88,7 @@ Registered via `RailsAdmin::Config::Actions.add_action "<name>", :base, :root`, 
   per-user/per-model preferences (e.g. saved export field selections), broadcasting the result
   over `ActionCable` on the `"messages"` channel/topic `:general_computation`. Hidden from the
   sidebar/navigation (`show_in_sidebar false`).
-- **`active_job_monitor.rb`** — admin view into ActiveJob/Sidekiq state.
+- **`active_job_monitor.rb`** — "Jobs": embeds the background jobs monitor in an iframe, at `ThecoreUiRailsAdmin.jobs_monitor_path` (= `ThecoreBackgroundJobs.monitor_path`, Mission Control at `/jobs`, thecore_background_jobs >= 3.1.0; with an older thecore_background_jobs lacking that method, `RAILS_RELATIVE_URL_ROOT` + `/jobs`). No hard dependency on thecore_background_jobs 3.1.
 - **`push_notification_test.rb`** — lets an admin pick one or more active `PushSubscriber`
   records (filterable by email, with a `LARGE_SUBSCRIBER_THRESHOLD = 10` UX cutoff between an
   inline checkbox list and a search box) and fire a real test `PushMessage` via

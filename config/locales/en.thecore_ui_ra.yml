@@ -33,9 +33,9 @@ en:
         link: Show All Items
         no_records: No records to display
       active_job_monitor:
-        menu: Service Monitoring
-        title: Service Monitoring
-        breadcrumb: Service Monitoring
+        menu: Jobs
+        title: Jobs
+        breadcrumb: Jobs
       change_password:
         title: Change Password
         breadcrumb: Change Password

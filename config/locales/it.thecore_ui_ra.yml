@@ -33,9 +33,9 @@ it:
         link: Mostra tutti gli Elementi
         no_records: Nessun record da mostrare
       active_job_monitor:
-        menu: Monitoraggio Servizi
-        title: Monitoraggio Servizi
-        breadcrumb: Monitoraggio Servizi
+        menu: Job
+        title: Job
+        breadcrumb: Job
       change_password:
         title: Cambia Password
         breadcrumb: Cambia Password

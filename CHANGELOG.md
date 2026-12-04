@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+- **`active_job_monitor` opens the jobs monitor at `/jobs`, not `/sidekiq`** (#22). The iframe points at `ThecoreUiRailsAdmin.jobs_monitor_path`: `ThecoreBackgroundJobs.monitor_path` (Mission Control, thecore_background_jobs >= 3.1.0, Solid Queue per thecore ADR 0017), or, with an older thecore_background_jobs that lacks it, `RAILS_RELATIVE_URL_ROOT` + `/jobs`. The action is labelled "Jobs" (en) / "Job" (it) instead of "Service Monitoring" / "Monitoraggio Servizi".
+- Test harness: `THECORE_UI_RA_TEST_DB` names the test database (default `thecore_ui_rails_admin_test`), so parallel runs can each use their own.
+
 ## [3.8.11] - 2026-11-24
 
 ### Fixed

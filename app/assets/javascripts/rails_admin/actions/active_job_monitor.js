@@ -1,6 +1,6 @@
 // Companion JS for the active_job_monitor root action. The real UI (see
 // app/views/rails_admin/main/active_job_monitor.html.erb) is a plain iframe embedding the
-// Sidekiq web UI, with its own onload="adjustIframe(this)" handler already wired up in
+// jobs monitor (ThecoreUiRailsAdmin.jobs_monitor_path, Mission Control at /jobs), with its own onload="adjustIframe(this)" handler already wired up in
 // app/assets/javascripts/rails_admin/custom/ui.js.erb -- this file is deliberately inert
 // rather than a copy of the thecore:root_action generator's own button/ActionCable starter
 // script, which would wire up event listeners against DOM elements

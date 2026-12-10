@@ -40,7 +40,7 @@ docs/adr/  docs/agents/
 
 # Run the whole suite (from inside the submodule directory), as CI does;
 # JUNIT_REPORT_DIR=tmp/junit also writes the JUnit XML
-bin/test
+BUNDLE_GEMFILE=Gemfile bundle exec rake test
 
 # Run one file
 BUNDLE_GEMFILE=Gemfile RAILS_ENV=test bundle exec ruby -Itest test/thecore_ui_rails_admin_test.rb
@@ -65,7 +65,8 @@ set — no need to unset it; see `docs/agents/test-infrastructure.md`.
   statement aborts the Postgres transactional-test transaction.
 - Secret scanning push protection: if it fires on a real secret, remove it from the commit and
   rotate the secret; never bypass it.
-- Publishing: `.github/workflows/gempush.yml` runs the test suite (PostgreSQL 15, Ruby 3.3, JUnit report kept as the `junit` artifact) on every push and pull request on `release/3`; on a push its `publish` job runs only when the tests are green, and only for a version in `lib/*/version.rb` with no tag yet: it pushes the gem to RubyGems, then tags it and creates the GitHub release with the JUnit report attached. If a rerun finds the version already on RubyGems (the tag push failed after the gem push), it skips the push and creates the tag and the release. A red test never publishes. Never bump the version unless a release is intended.
+- CI and publishing: the ATOM test standard (thecore docs/GUIDE.md section 4.2.3). `.github/workflows/gempush.yml` is only a thin caller of the ATOM CI line `atom-ci/v3` (lint, Dummy app tests with the `.coverage-floor.yml` floor, gem SBOM, brakeman + bundler-audit, licence report; release and nightly), never a copy of its jobs. A version in `lib/*/version.rb` with no tag yet, pushed to `release/3`, is published to RubyGems only when every job is green, with the SBOM and the JUnit report on the GitHub release. Lint blocks since the 2026-12-10 freeze in `.rubocop_todo.yml`: new code adds no offence, old ones are fixed when touched, never by mass autocorrect. The licence gate is report-only until spreadsheet (GPL-3.0, via thecore_backend_commons' roo-xls, thecore_backend_commons#9) leaves the closure; then add `licence-gate: blocking` under the caller's `with:`. Never bump the version unless a release is intended.
+- Behaviour inventory: `docs/BEHAVIOUR_INVENTORY.md` (thecore ADR 0013); its Optional integrations table classifies every guard on a constant outside the gemspec's closure (ADR 0014). This gem carries thecore_settings' RailsAdmin config (`concern_settings.rb`, `_setting_value.html.erb`, SET-007/SET-008) since 3.10.0 and requires thecore_settings >= 3.5.0.
 - Keep this file, or the `docs/agents/` file it points to, accurate whenever the behaviour it
   describes changes.
 

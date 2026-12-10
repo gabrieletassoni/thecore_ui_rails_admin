@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.10.0] - 2026-12-10
+
+### Added
+- **thecore_settings' RailsAdmin config of `ThecoreSettings::Setting` lives here** (#23, thecore ADR 0014 kind A): the list/edit fields, the namespace scopes, the Secret setting masking (list and export show only `••••••••` or `-`, SET-007) and the `rails_admin/main/_setting_value.html.erb` edit partial (an empty password field for a secret, SET-008), in `ThecoreUiRailsAdminSettingsConcern`, with tests. thecore_settings 3.5.0 dropped them: the gemspec now requires `thecore_settings >= 3.5.0`, so the two always update together.
+
+### Changed
+- **On the ATOM test standard** (#23): CI is the thin caller of the ATOM CI line `atom-ci/v3` (lint frozen on 2026-12-10, Dummy app tests on PostgreSQL with a coverage floor, gem SBOM on the GitHub release, brakeman, bundler-audit, blocking licence gate); `rake test` replaces `bin/test`; the gemspec requires `rails >= 8.1, < 8.2`, the Gemfile no longer pins Rails 7.2; `docs/BEHAVIOUR_INVENTORY.md` classifies the optional integrations.
+- **MIT declared** (#20): `spec.license = "MIT"`, and the gem packages `LICENSE` (it listed a missing `MIT-LICENSE`).
+- `UsedToken` (model_driven_api) is excluded from RailsAdmin by name, without probing the constant: same result, no boot message when model_driven_api is absent.
+
 ## [3.9.1] - 2026-12-10
 
 ### Changed

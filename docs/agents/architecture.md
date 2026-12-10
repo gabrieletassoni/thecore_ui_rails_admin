@@ -51,8 +51,8 @@ already be loaded):
 - `RailsAdmin::Config.main_app_name` reads `ThecoreSettings ns: :main, key: :app_name` (falls
   back to `ENV["APP_NAME"]`, then `"Thecore"`).
 - Excludes ActionText/ActiveStorage/ActionMailbox internal models, plus `UsedToken`
-  (`model_driven_api`'s JWT blacklist table) from the RailsAdmin sidebar — the `UsedToken`
-  exclusion is wrapped in a `rescue` since `model_driven_api` may not be installed.
+  (`model_driven_api`'s JWT blacklist table) from the RailsAdmin sidebar — `UsedToken` is
+  excluded by name (a string), since `model_driven_api` is not a dependency (thecore ADR 0014).
 - Excludes every Solid Queue and Solid Cable model (#24): the names are derived from the
   `solid_queue`/`solid_cable` gems' `app/models` files, the same source RailsAdmin's model list
   comes from, so new Solid Queue models stay hidden; a gem missing from the bundle is skipped.
@@ -74,7 +74,12 @@ with an `included do rails_admin do ... end end` block setting `navigation_label
 `navigation_icon`, `configure :field do hide/read_only/required end` for field-level tweaks, and
 occasionally `parent`/`create`/`update`-scoped overrides (e.g. `concern_user.rb` hides
 Devise-internal columns, requires `password`/`password_confirmation` only on `create`, and hides
-them on `update`). On `create`, `password` also brings its own `help`
+them on `update`). `concern_settings.rb` carries thecore_settings' whole RailsAdmin config of
+`ThecoreSettings::Setting` since 3.10.0 (moved from thecore_settings 3.5.0, ADR 0014 kind A): the
+list/edit fields, the namespace scopes, the Secret setting masking (list and export show only
+`••••••••` or `-`, SET-007) and the `rails_admin/main/_setting_value.html.erb` edit partial (an
+empty password field for a secret, SET-008); its translations (`admin.settings.*`) stay in
+thecore_settings. On `create`, `password` also brings its own `help`
 (`ThecoreUiRailsAdminUserConcern.password_help`, from `User.password_length`): Devise 5
 declares the length limits as Procs, which RailsAdmin's `generic_help` compares with
 Integers, so the default help made the create form answer 500. These are hand-written,

@@ -53,6 +53,10 @@ already be loaded):
 - Excludes ActionText/ActiveStorage/ActionMailbox internal models, plus `UsedToken`
   (`model_driven_api`'s JWT blacklist table) from the RailsAdmin sidebar — the `UsedToken`
   exclusion is wrapped in a `rescue` since `model_driven_api` may not be installed.
+- Excludes every Solid Queue and Solid Cable model (#24): the names are derived from the
+  `solid_queue`/`solid_cable` gems' `app/models` files, the same source RailsAdmin's model list
+  comes from, so new Solid Queue models stay hidden; a gem missing from the bundle is skipped.
+  The jobs are watched from the `active_job_monitor` root action (Mission Control at `/jobs`).
 - Includes `ExportConcern`/`BulkDeleteConcern` into RailsAdmin's own `Export`/`BulkDelete`
   action classes — both add a `visible?` override so the button only shows on `index` when
   there are records to act on (elsewhere it's always visible, so it isn't stripped from the

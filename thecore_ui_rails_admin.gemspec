@@ -10,7 +10,8 @@ Gem::Specification.new do |spec|
   spec.homepage    = "https://github.com/gabrieletassoni/thecore_ui_rails_admin"
   spec.summary     = "Thecore Backend UI based on Rails Admin."
   spec.description = "Holds all base dependencies and configurations to have a thecore integrated with Rails Admin."
-  
+  spec.license     = "MIT"
+
   # Prevent pushing this gem to RubyGems.org. To allow pushes either set the "allowed_push_host"
   # to allow pushing to a single host or delete this section to allow pushing to any host.
   spec.metadata["allowed_push_host"] = "https://rubygems.org"
@@ -20,14 +21,13 @@ Gem::Specification.new do |spec|
   spec.metadata["changelog_uri"] = "https://github.com/gabrieletassoni/thecore_ui_rails_admin/blob/master/CHANGELOG.md"
 
   spec.files = Dir.chdir(File.expand_path(__dir__)) do
-    Dir["{app,config,db,lib}/**/*", "MIT-LICENSE", "Rakefile", "README.md"]
+    Dir["{app,config,db,lib}/**/*", "LICENSE", "Rakefile", "README.md"]
   end
 
+  spec.add_dependency "rails", ">= 8.1", "< 8.2"
   spec.add_dependency "thecore_ui_commons", "~> 3.1"
   spec.add_dependency "rails_admin", "~> 3.1"
   spec.add_dependency "rails_admin-i18n", "~> 1.18"
-  # >= 3.4 is the first version carrying ThecoreBackendCommons::DefaultModuleRegistry
-  # (see Gemfile for a temporary git pin -- not yet released to RubyGems).
   spec.add_dependency "thecore_backend_commons", ">= 3.8" # ThecoreBackendCommons.smart_merge
   spec.add_dependency "thecore_auth_commons", ">= 3.6.5" # LdapServer#test_connection result (test_ldap_server)
   # spec.add_dependency "rails_admin_toggleable", "~> 0.8"

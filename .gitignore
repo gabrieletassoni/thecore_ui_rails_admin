@@ -255,3 +255,6 @@ development_secret.txt
 *.sqlite
 *.sqlite3
 tmp
+
+# RuboCop: the ATOM CI line base, downloaded by rubocop from inherit_from.
+.rubocop-https*

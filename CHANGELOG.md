@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.9.1] - 2026-12-10
+
+### Changed
+- **Solid Queue and Solid Cable models are hidden from RailsAdmin** (#24). `SolidQueue::Job`, the execution, process, pause, semaphore, recurring and batch tables and `SolidCable::Message` are internals of the job queue and of Action Cable: editing them row by row could break the queue. The jobs are watched from the "Jobs" action (Mission Control at `/jobs`). The list comes from the gems' `app/models`, so models added by later Solid Queue releases stay hidden too; nothing changes when the gems are not in the bundle.
+
 ## [3.9.0] - 2026-12-04
 
 ### Changed

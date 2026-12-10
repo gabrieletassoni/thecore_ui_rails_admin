@@ -1,8 +1,7 @@
 # Thin caller of the ATOM CI line (thecore ADR 0011): lint, Dummy app tests, security, SBOM and the
 # licence report at every push / PR and nightly, and on release/3 the gem is published only when
-# every job is green. This gem declares MIT (#20), but the licence gate reports only until its
-# dependencies are clean: spreadsheet (GPL-3.0), through thecore_backend_commons' roo-xls
-# (thecore_backend_commons#9). Then add `licence-gate: blocking` under `with:`.
+# every job is green. The licence gate blocks: this gem declares MIT (#20) and nested_form, which
+# rails_admin 3.x requires, passes by the line's licence clarification (#21).
 name: ATOM CI
 
 on:
@@ -21,5 +20,6 @@ jobs:
     uses: gabrieletassoni/thecore/.github/workflows/atom-ci.yml@atom-ci/v3
     with:
       publish-target: rubygems
+      licence-gate: blocking
     secrets:
       RUBYGEMS_AUTH_TOKEN: ${{ secrets.RUBYGEMS_AUTH_TOKEN }}

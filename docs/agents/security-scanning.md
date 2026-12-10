@@ -20,8 +20,8 @@ In files, run by the ATOM CI line (`.github/workflows/gempush.yml`, thecore ADR 
 - **brakeman** (blocking) and **bundler-audit** on a freshly resolved `Gemfile.lock` (reports at push,
   blocks at release and nightly). An accepted bundler-audit finding goes in `.bundler-audit.yml`, one
   `- <id> # expires YYYY-MM-DD: <note>` per line (none today).
-- **Licence gate** on the gem SBOM (thecore ADR 0015), report-only until the gate is switched to
-  blocking in the caller (see `CLAUDE.md`, Publishing).
+- **Licence gate** on the gem SBOM (thecore ADR 0015), blocking (`licence-gate: blocking` in the
+  caller) since 3.10.0.
 - `config/brakeman.ignore` records the High `ForgerySetting` on
   `RailsAdminAbstractController` as a false positive: `RailsAdmin::ApplicationController`, which
   inherits from it, calls `protect_from_forgery(RailsAdmin::Config.forgery_protection_settings)`

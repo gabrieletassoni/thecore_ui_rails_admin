@@ -36,6 +36,17 @@ Rails.application.configure do
     RailsAdmin::Config.excluded_models << ActiveStorage::VariantRecord
     RailsAdmin::Config.excluded_models << ActionMailbox::InboundEmail
     RailsAdmin::Config.excluded_models << UsedToken rescue puts "No UsedToken Model it could be normal: maybe model_driven_api is not installed"
+    # Solid Queue and Solid Cable tables are internals of the job queue and of Action Cable: the jobs
+    # are watched from the Jobs root action (Mission Control at /jobs), never row by row (#24). The
+    # names come from the gems' app/models, the same files RailsAdmin builds its model list from, so
+    # a model added by a new Solid Queue release stays hidden too.
+    %w[solid_queue solid_cable].each do |gem_name|
+      spec = Gem.loaded_specs[gem_name] or next
+      models_dir = File.join(spec.full_gem_path, "app", "models")
+      Dir[File.join(models_dir, gem_name, "**", "*.rb")].each do |file|
+        RailsAdmin::Config.excluded_models << file.delete_prefix("#{models_dir}/").delete_suffix(".rb").camelize
+      end
+    end
 
     RailsAdmin::Config::Actions::Export.send(:include, ExportConcern)
     RailsAdmin::Config::Actions::BulkDelete.send(:include, BulkDeleteConcern)

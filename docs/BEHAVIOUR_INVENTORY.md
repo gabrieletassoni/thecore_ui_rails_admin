@@ -40,7 +40,7 @@ myprint-default, mytask-default, mytrack-default, mywarehouse-bancolini/-default
 
 | guard | seam | kind | action |
 | --- | --- | --- | --- |
-| thecore_settings' `Object.const_defined?('RailsAdmin')` and `base.respond_to?(:rails_admin)` (its `RailsAdminConfig`) | Settings RailsAdmin config | A | moved here from thecore_settings 3.5.0, with SET-007 and SET-008 and their tests; released as a pair: the gemspec requires thecore_settings >= 3.5.0 |
+| thecore_settings' `Object.const_defined?('RailsAdmin')` and `base.respond_to?(:rails_admin)` (its `RailsAdminConfig`) | Settings RailsAdmin config | A | moved here from thecore_settings 3.5.0, with SET-007 and SET-008 and their tests; released as a pair: the gemspec requires thecore_settings >= 3.5.0, >= 3.7.0 since 3.10.1 (the edit partial lost the `html`, `code` and `simple_format_raw` editors with those kinds, thecore_settings#41) |
 | `config/initializers/after_initialize.rb` `UsedToken rescue puts ...` (model_driven_api, not a dependency) | Wiring hub | D | the constant probe is deleted: `"UsedToken"` is excluded from RailsAdmin by name, which RailsAdmin accepts and which is harmless when model_driven_api is absent (`test/used_token_hidden_test.rb`) |
 | `ApplicationController`, `User`, `Ability`, `ApplicationCable::Connection` (unguarded, used in `after_initialize.rb` and the engines it builds on) | Wiring hub | C | host contract: the host's classes; the Dummy app's `test/dummy/app/models` and `app/channels` stand in for them |
 

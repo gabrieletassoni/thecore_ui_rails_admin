@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.10.1] - 2026-12-11
+
+### Changed
+- **The Setting edit partial no longer offers the `html`, `code` and `simple_format_raw` editors** (thecore_settings#41): thecore_settings 3.7.0 removed those kinds, which returned markup unchanged and html-safe. The gemspec now requires `thecore_settings >= 3.7.0`, so the two update together. `sanitize_code` keeps the code editor, `sanitized` and `sanitize` the HTML text area, `text` and `simple_format` the plain text area. No release/3 host stored a setting of those kinds.
+
 ## [3.10.0] - 2026-12-10
 
 ### Added

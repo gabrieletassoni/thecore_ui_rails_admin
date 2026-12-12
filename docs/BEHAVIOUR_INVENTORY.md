@@ -606,8 +606,9 @@ The history block appears when an auditing adapter is configured and the user ma
 
 **UIRA-048 List page helpers.** Given a model list, then the "Export all" link asks
 `I18n.t(:are_you_sure)` before following, and the Save filters link carries the list's current query
-string; the page script writes nothing to the browser console log (only a failed export-defaults save
-calls `console.error`). Fixed after 3.10.1 ([#38](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/38)):
+string; `ui.js.erb` itself calls the console only with `console.error` when saving the export
+defaults fails (the files it requires, `thecore/ui` and `channels/index`, still log fixed strings).
+Fixed after 3.10.1 ([#38](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/38)):
 before it, every page logged the current URL's parts (username and password included) to the console.
 
 **UIRA-049 Boolean fields are button groups.** Given a boolean field in a RailsAdmin form, then it

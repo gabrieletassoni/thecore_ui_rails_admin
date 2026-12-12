@@ -20,11 +20,11 @@ module ConcernRAApplicationController
       override_landing_page = Settings.ns(:main).after_sign_in_redirect_to_root_action
       action = override_landing_page.to_sym if !override_landing_page.blank? && root_actions.include?(override_landing_page.to_sym)
       
-      # If I ask for a specific page, Let's try to go back there if I need to login or re-login
-      # This takes precedence on automatic computed action
+      # The page asked for before signing in comes first, for every user: RailsAdmin still denies what
+      # they may not open (UIRA-038, #37).
       stored_location = stored_location_for(resource)
       Rails.logger.debug "after_sign_in_path_for stored_location: #{stored_location}"
-      if !stored_location.blank? && can?(resource, :all)
+      if stored_location.present?
         # Go to the latest navigated page
         Rails.logger.debug "after_sign_in_path_for Redirect to stored_location"
         return stored_location

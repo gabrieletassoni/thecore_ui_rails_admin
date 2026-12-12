@@ -23,7 +23,11 @@ Rails.application.configure do
     ## == Cancan ==
     RailsAdmin::Config.authorize_with :cancancan
 
-    RailsAdmin::Config.main_app_name = Proc.new { |controller| [((ThecoreSettings::Setting.where(ns: :main, key: :app_name).pluck(:raw).first.presence || ENV["APP_NAME"]) rescue "Thecore"), ""] }
+    # The main.app_name setting, else APP_NAME, else "Thecore", also when the setting can't be read (UIRA-039).
+    RailsAdmin::Config.main_app_name = Proc.new do |_controller|
+      setting = (ThecoreSettings::Setting.where(ns: :main, key: :app_name).pluck(:raw).first rescue nil)
+      [setting.presence || ENV["APP_NAME"].presence || "Thecore", ""]
+    end
 
     RailsAdmin::Config.show_gravatar = false
 

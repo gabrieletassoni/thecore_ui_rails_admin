@@ -1,17 +1,19 @@
 require "test_helper"
 require_relative "../support/rails_admin_request_tables"
+require_relative "../support/test_users"
 
 # save_filters reads the filters to save from the Referer's query string. Without a Referer, or
 # with one that carries no filters, it goes back to the list with a notice instead of a 500
 # (MyTask Odoo #6256).
 class SaveFiltersTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
+  include TestUsers
 
   NOTHING_TO_SAVE = "There are no filters to save: apply some filters to the list first."
   FILTERS = "f%5Bemail%5D%5B1%5D%5Bo%5D=like&f%5Bemail%5D%5B1%5D%5Bv%5D=admin"
 
   setup do
-    @admin = User.create!(email: "admin@example.com", password: "Sup3r$ecret", password_confirmation: "Sup3r$ecret", admin: true)
+    @admin = create_user("admin@example.com", admin: true)
     sign_in @admin
     # The dummy app has no asset pipeline, so the full RailsAdmin layout's `_head` raises: render
     # the inner `rails_admin/content` layout instead (docs/agents/test-infrastructure.md).

@@ -24,7 +24,7 @@ RailsAdmin::Config::Actions.add_action "load_filters", :base, :collection do
             Rails.logger.debug "Loading filters for model: #{params[:model_name]}"
             model_filters = SavedFilter.where(abstract_model_name: params[:model_name].classify)
             @saved_filters = model_filters.visible_to(current_user)
-            # The delete link shows only on these (UIRA-019).
+            # The delete link shows only on these (UIRA-054).
             @deletable_filter_ids = model_filters.deletable_by(current_user).ids
             Rails.logger.debug "Saved filters: #{@saved_filters.inspect}"
         end

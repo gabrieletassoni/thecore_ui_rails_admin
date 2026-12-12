@@ -1,0 +1,5 @@
+<%# Confirm page of the import_ldap_users collection action (UIRA-058) %>
+<p><%= t('admin.actions.import_ldap_users.explanation') %></p>
+<%= form_tag import_ldap_users_path(model_name: @abstract_model.to_param), method: :post do %>
+  <%= submit_tag t('admin.actions.import_ldap_users.submit'), class: 'btn btn-primary' %>
+<% end %>

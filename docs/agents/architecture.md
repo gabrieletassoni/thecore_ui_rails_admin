@@ -53,6 +53,7 @@ already be loaded):
 - Excludes ActionText/ActiveStorage/ActionMailbox internal models, plus `UsedToken`
   (`model_driven_api`'s JWT blacklist table) from the RailsAdmin sidebar — `UsedToken` is
   excluded by name (a string), since `model_driven_api` is not a dependency (thecore ADR 0014).
+- Excludes `OtpChallenge` (thecore_auth_commons' email one-time codes) by name (#40, UIRA-056).
 - Excludes every Solid Queue and Solid Cable model (#24): the names are derived from the
   `solid_queue`/`solid_cable` gems' `app/models` files, the same source RailsAdmin's model list
   comes from, so new Solid Queue models stay hidden; a gem missing from the bundle is skipped.
@@ -72,7 +73,9 @@ already be loaded):
 One file per core model, each an `ActiveSupport::Concern` named `ThecoreUiRailsAdmin<Model>Concern`,
 with an `included do rails_admin do ... end end` block setting `navigation_label`/
 `navigation_icon`, `configure :field do hide/read_only/required end` for field-level tweaks, and
-occasionally `parent`/`create`/`update`-scoped overrides (e.g. `concern_user.rb` hides
+occasionally `parent`/`create`/`update`-scoped overrides; `concern_ldap_server.rb` (#41, UIRA-057,
+moved from thecore_auth_commons 3.16.0: admin password field, transport choice, CA certificate) is
+included on `LdapServer` like the others (e.g. `concern_user.rb` hides
 Devise-internal columns, requires `password`/`password_confirmation` only on `create`, and hides
 them on `update`). `concern_settings.rb` carries thecore_settings' whole RailsAdmin config of
 `ThecoreSettings::Setting` since 3.10.0 (moved from thecore_settings 3.5.0, ADR 0014 kind A): the
@@ -144,6 +147,9 @@ Registered via `RailsAdmin::Config::Actions.add_action "<name>", :base, :root`, 
   successful server test; a `Net::LDAP::Error` or `SystemCallError` (net-ldap's bare
   `Errno::ECONNREFUSED`) there is rescued, anything else is not
   (thecore_ui_rails_admin#17, `test/member_actions/test_ldap_server_test.rb`).
+- **`import_ldap_users.rb`** (collection, LdapServer only) — a confirm page, then a POST that
+  enqueues thecore_auth_commons' `BackgroundLdapImportJob` and redirects (303) to the servers list
+  (#42, UIRA-058); any other model answers 404.
 - **`save_filters.rb`/`load_filters.rb`** (collection) — persist/restore a RailsAdmin index
   filter set per user/model (`SavedFilter`). `save_filters` takes the filters from the Referer's
   query string; without one (no Referer, a malformed one, or a list with no filters) GET and POST

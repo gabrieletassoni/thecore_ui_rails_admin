@@ -164,7 +164,6 @@ Layout/TrailingEmptyLines:
     - 'app/models/concerns/api/user_preference.rb'
     - 'app/models/concerns/rails_admin/user_preference.rb'
     - 'config/initializers/add_to_db_migrations.rb'
-    - 'config/initializers/assets.rb'
     - 'config/initializers/concern_action.rb'
     - 'config/initializers/concern_permission.rb'
     - 'config/initializers/concern_permission_role.rb'

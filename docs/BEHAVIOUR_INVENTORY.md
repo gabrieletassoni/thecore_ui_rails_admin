@@ -354,7 +354,7 @@ shown on `User` rows, view `change_password.html.erb`) and `test_ldap_server` (G
 `LdapServer` rows, views `test_ldap_server.html.erb` and `.js.erb`), both required from
 `config/initializers/after_initialize.rb`. The unregistered `import_users_from_ldap` action (its
 `require` was commented out as "a bit risky to have it in the UI") was removed after 3.10.1 with its
-view, assets and locale keys, and had no entry
+view, assets and locale keys; it never had an inventory entry
 ([#35](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/35); `BackgroundLdapImportJob`
 stays in thecore_auth_commons). Authorization is RailsAdmin's per action and object (admins pass, UIRA-010).
 `LdapServer#test_connection` and `Ldap::Authenticator#auth_on_single_server` come from

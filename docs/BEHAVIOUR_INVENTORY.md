@@ -36,7 +36,8 @@ placeholder "Set: leave empty to keep it". It has no placeholder when nothing is
 A user's saved UI preference: one `value` (jsonb) per `name` per user. The model is
 `app/models/user_preference.rb` with `Api::UserPreference` (`json_attrs`) and
 `RailsAdmin::UserPreference` (navigation); the table comes from
-`db/migrate/20250916092441_create_user_preferences.rb`. `ThecoreUiRailsAdminUserConcern`
+`db/migrate/20250916092441_create_user_preferences.rb`, its unique index on `[user_id, name]` from
+`20261212000001_add_unique_index_to_user_preferences.rb`. `ThecoreUiRailsAdminUserConcern`
 (`config/initializers/concern_user.rb`) gives `User` `has_many :user_preferences,
 dependent: :destroy` and `accepts_nested_attributes_for :user_preferences, allow_destroy: true`,
 and hides the association in the User form. The only caller is this gem's export screen: the
@@ -46,8 +47,8 @@ and hides the association in the User form. The only caller is this gem's export
 `load`), under the name `export_<ModelName>`. No gem or host app outside this ATOM calls it
 (searched: this host and its bundle, `vendor/hosts/*`, `vendor/atoms/*`): the hosts only carry the
 table in `db/schema.rb`. No guard on an optional constant. The Dummy app has no
-`user_preferences` table: the probe (2026-12-12, PostgreSQL) ran the gem's migration first, and the
-tests will need the same. Labs data on 2026-12-12: 4 rows in all (MyDeli dev, all `export_*`), no
+`user_preferences` table: the tests build it with the gem's migrations inside each test's transaction
+(`docs/agents/test-infrastructure.md`). Labs data on 2026-12-12: 4 rows in all (MyDeli dev, all `export_*`), no
 duplicate `(user_id, name)`; customer production databases not checked.
 
 | id | risk | status | test |
@@ -66,13 +67,14 @@ duplicate `(user_id, name)`; customer production databases not checked.
 `export_User` is validated for user A, then it is invalid with `Name has already been taken`; for
 user B it is valid, and `EXPORT_USER` for user A is valid too (case-sensitive).
 
-**UIRA-002 The database allows only one row per name per user.** Given the table after
-`db/migrate/20261212000001_add_unique_index_to_user_preferences.rb`, when a second `(user A,
-export_User)` row is written past the validation (`save(validate: false)`, or two concurrent saves that
-both pass UIRA-001), then the database refuses it with `ActiveRecord::RecordNotUnique`; user B may still
-store `export_User`. The migration first deletes the duplicate `(user_id, name)` rows already stored,
-keeping the one with the latest `updated_at` (the highest id on a tie), then adds the unique index on
-`[:user_id, :name]` (`if_not_exists: true`, so running it again is harmless). Fixed after 3.10.1
+**UIRA-002 The database allows only one row per name per user.** Given the unique index, when a
+second `(user A, export_User)` row is written past the validation (`save(validate: false)`, or two
+concurrent saves that both pass UIRA-001), then the database refuses it with
+`ActiveRecord::RecordNotUnique`; user B may still store `export_User`. Given duplicate `(user_id, name)`
+rows stored before the index, when the migration runs, then only the row with the latest `updated_at`
+of each user and name remains (the highest id when `updated_at` ties), and other users' rows and other
+names are untouched. Given the index already exists, when the migration runs again, then it changes
+nothing and raises nothing. Fixed after 3.10.1
 ([#25](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/25)): before it, only the
 non-unique indexes on `name` and on `user_id` existed, so concurrent saves stored both rows and
 `where(user_id:, name:).first` returned one of them with no defined order.

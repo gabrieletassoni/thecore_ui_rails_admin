@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.13.0] - 2026-12-12
+
+### Changed
+- `PushMessage` and `PushSubscriber` are hidden from the RailsAdmin menu: technical tables (#44, UIRA-044). Log tables show only to admins through thecore_auth_commons 3.17.0 (AUTH-097).
+
 ## [3.12.0] - 2026-12-12
 
 Requires **thecore_auth_commons >= 3.16.0**: update both together.

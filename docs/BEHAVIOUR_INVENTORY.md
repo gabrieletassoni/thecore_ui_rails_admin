@@ -1,6 +1,6 @@
 # Behaviour inventory: thecore_ui_rails_admin
 
-- **ATOM**: thecore_ui_rails_admin, release line 3 (3.12.0)
+- **ATOM**: thecore_ui_rails_admin, release line 3 (3.13.0)
 - **Last full audit**: 2026-12-12
 - **Seams**: [Settings RailsAdmin config](#settings-railsadmin-config) · [Wiring hub](#wiring-hub) · [Per-model RailsAdmin concerns and default navigation](#per-model-railsadmin-concerns-and-default-navigation) · [Root actions](#root-actions) · [Member actions](#member-actions) · [Collection actions](#collection-actions) · [Abilities](#abilities) · [Export and bulk delete concerns](#export-and-bulk-delete-concerns) · [UserPreference model](#userpreference-model) · [SavedFilter model](#savedfilter-model) · [Layouts and assets](#layouts-and-assets)
 
@@ -558,7 +558,7 @@ ids, so a probe of the visible fields says nothing about a host. Each concern fi
 | UIRA-041 | host contract | confirmed | existing, not id-named: `test/thecore_ui_rails_admin_test.rb` |
 | UIRA-042 | security | confirmed | `test/ldap_server_rails_admin_test.rb` (3.12.0 fields only) |
 | UIRA-043 | other | confirmed | |
-| UIRA-044 | security | confirmed | |
+| UIRA-044 | security | confirmed | `test/push_tables_hidden_test.rb` |
 | UIRA-057 | security | confirmed | `test/ldap_server_rails_admin_test.rb` |
 
 **UIRA-041 Every model gets a default menu group and icon.** Given a model with no RailsAdmin concern
@@ -583,9 +583,13 @@ listed in `Settings` (icon `fas fa-users`) with fields `name` and `permissions` 
 `Target`, `Action` hide `id`, `lock_version`, `updated_at` (`Permission` also `permission_roles` and
 `roles`).
 
-**UIRA-044 Push subscriptions hide their keys.** Given RailsAdmin, then `PushSubscriber` is listed under
-`Push Notifications` (icon `fa fa-bell`) with `p256dh`, `auth`, `created_at` and `updated_at` hidden;
-`PushMessage` sits under `PushSubscriber` (icon `fa fa-envelope`) with its timestamps hidden.
+**UIRA-044 Push tables stay out of the menu.** Given RailsAdmin, then `PushSubscriber` and
+`PushMessage` are not in the menu (`visible false`), like the Solid tables; if reached by URL,
+`PushSubscriber` (under `Push Notifications`, icon `fa fa-bell`) hides `p256dh`, `auth`, `created_at`
+and `updated_at`, and `PushMessage` (under `PushSubscriber`, icon `fa fa-envelope`) its timestamps. The
+push test root action (UIRA-017) keeps working. Changed in 3.13.0
+([#44](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/44), the maintainer's rule on
+technical tables): before it both were listed.
 
 **UIRA-057 LdapServer in RailsAdmin.** Given RailsAdmin, then `LdapServer` is listed in `Settings` with
 the icon `fa fa-passport`; `admin_password` is a password field (empty in the edit form, a blank

@@ -468,10 +468,10 @@ ids, so a probe of the visible fields says nothing about a host. Each concern fi
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| UIRA-041 | host contract | proposed | existing, not id-named: `test/thecore_ui_rails_admin_test.rb` |
-| UIRA-042 | security | proposed | |
-| UIRA-043 | other | proposed | |
-| UIRA-044 | security | proposed | |
+| UIRA-041 | host contract | confirmed | existing, not id-named: `test/thecore_ui_rails_admin_test.rb` |
+| UIRA-042 | security | confirmed | |
+| UIRA-043 | other | confirmed | |
+| UIRA-044 | security | confirmed | |
 
 **UIRA-041 Every model gets a default menu group and icon.** Given a model with no RailsAdmin concern
 of its own, then it is listed under `Registries` (`admin.registries.label`) with the icon `fa fa-table`;

@@ -413,22 +413,12 @@ see Optional integrations): `ApplicationController`, `User` (with `locale`), `Ab
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| UIRA-035 | security | proposed | |
-| UIRA-036 | security | proposed | existing, not id-named: `test/access_denied_test.rb` |
-| UIRA-037 | security | proposed | existing, not id-named: `test/csrf_test.rb` |
-| UIRA-038 | host contract | proposed | |
-| UIRA-039 | host contract | proposed | |
-| UIRA-040 | other | proposed | existing, not id-named: `test/solid_models_hidden_test.rb`, `test/used_token_hidden_test.rb` |
-
-**Open questions**
-
-1. **UIRA-038, only admins go back to the page they asked for.** The check is `can?(resource, :all)`
-   (arguments swapped: "may the user-object action be done on :all"), true only with `manage all`. A
-   role user who opened `/app/task` before signing in lands on the dashboard instead. (a) Go back to the
-   stored page for every user (RailsAdmin still denies what they may not open, UIRA-036). (b) Keep it.
-2. **UIRA-039, no name configured shows a blank app name.** With no `main.app_name` setting and no
-   `APP_NAME`, the name is `nil`; `Thecore` is used only when reading the setting raises. (a) Fall back
-   to `Thecore` in that case too. (b) Keep it blank.
+| UIRA-035 | security | confirmed | |
+| UIRA-036 | security | confirmed | existing, not id-named: `test/access_denied_test.rb` |
+| UIRA-037 | security | confirmed | existing, not id-named: `test/csrf_test.rb` |
+| UIRA-038 | host contract | disputed: [#37](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/37) | |
+| UIRA-039 | host contract | disputed: [#37](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/37) | |
+| UIRA-040 | other | confirmed | existing, not id-named: `test/solid_models_hidden_test.rb`, `test/used_token_hidden_test.rb` |
 
 **UIRA-035 Every RailsAdmin page needs a signed-in user.** Given no session, when any RailsAdmin page
 is requested (`/app/`, `/app/user`), then the answer redirects (`302`) to `/users/sign_in` and the page
@@ -442,16 +432,19 @@ or to the dashboard when there is no Referer, with `You are not authorized to ac
 without the authenticity token, then it is refused with `422`.
 
 **UIRA-038 Where a user lands after signing in.** Given a user signing in, then the locale becomes the
-user's `locale` (or the default), and they are redirected to: the page they asked for before signing
-in, if the user has `manage all` (probe: admin → `/app/user`; a non-admin → `/app/`); otherwise the root
-action named by the setting `main.after_sign_in_redirect_to_root_action` if they can read it (probe:
-`active_job_monitor` → `/app/active_job_monitor`); otherwise the first root action they can read (the
-dashboard, `/app/`). With no readable root action they are signed out and sent to `/` with
-`Your user is not authorized to access any page.` A doubled `RAILS_RELATIVE_URL_ROOT` prefix is collapsed.
+user's `locale` (or the default), and they are redirected to the page they asked for before signing in;
+when there is none, to the root action named by the setting `main.after_sign_in_redirect_to_root_action`
+if they can read it (probe: `active_job_monitor` → `/app/active_job_monitor`), otherwise to the first
+root action they can read (the dashboard, `/app/`). With no readable root action they are signed out and
+sent to `/` with `Your user is not authorized to access any page.` A doubled `RAILS_RELATIVE_URL_ROOT`
+prefix is collapsed. *Today*: the asked-for page is used only for users with `manage all`
+(`can?(resource, :all)`, arguments swapped; probe: admin → `/app/user`, a non-admin → `/app/`).
+*Intended* (maintainer, 2026-12-12, [#37](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/37)): for every user.
 
 **UIRA-039 The app name shown in RailsAdmin.** Given the setting `main.app_name` with `raw` `SetApp`,
-then RailsAdmin's main app name is `SetApp`; without it, `ENV["APP_NAME"]` (`EnvApp`); without both,
-`nil` (blank); `Thecore` if reading the setting raises (e.g. no table yet).
+then RailsAdmin's main app name is `SetApp`; without it, `ENV["APP_NAME"]` (`EnvApp`); `Thecore` if
+reading the setting raises (e.g. no table yet). *Today*: without both it is `nil` (blank). *Intended*
+(maintainer, 2026-12-12, [#37](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/37)): `Thecore`.
 
 **UIRA-040 RailsAdmin hides framework models.** Given the RailsAdmin config, then `ActionText::RichText`,
 `ActionText::EncryptedRichText`, `ActiveStorage::Blob`, `ActiveStorage::Attachment`,

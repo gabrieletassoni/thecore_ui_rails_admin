@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Fixed
+- **Security: saved filters belong to their user** (#30, UIRA-019). Filters were saved without an owner, so every user allowed to load filters saw and could delete everyone's. Now saving records the user as owner; the load page lists the user's own filters plus the existing ownerless ones (kept as shared); a user deletes only their own, a shared one only an admin. Any other delete answers 404. Existing filters stay visible to everyone.
 - **A saved filter needs its model** (#29, UIRA-018): the validation named the old `model_name` column, which since its rename to `abstract_model_name` read ActiveRecord's always-present model name, so a filter without a model was valid. Saving from the UI is unchanged.
 - **The push test sends only to active subscribers** (#28, UIRA-017): a posted id of an expired subscriber was sent to and counted; it is now ignored.
 - **Security: `general_computation` results go only to the requesting user** (#39, UIRA-050). They were broadcast on the shared Action Cable `messages` room, which every signed-in client hears; now they go through the new `GeneralComputationChannel` (`stream_for current_user`). A frontend that wants them subscribes to `GeneralComputationChannel`; nothing in the Thecore gems listened to the old topic.

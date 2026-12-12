@@ -239,7 +239,7 @@ migrations, `test/support/rails_admin_request_tables.rb`).
 | id | risk | status | test |
 | --- | --- | --- | --- |
 | UIRA-018 | data integrity | confirmed | `test/saved_filter_test.rb` |
-| UIRA-019 | security | disputed: [#30](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/30) | |
+| UIRA-019 | security | confirmed | `test/collection_actions/load_filters_test.rb` |
 | UIRA-020 | other | confirmed | |
 
 **UIRA-018 A saved filter needs a model, a name and a query.** Given a `SavedFilter` with no
@@ -250,12 +250,17 @@ string can't be blank`; two filters may share a name. Fixed after 3.10.1
 validation named `model_name` (ActiveRecord's always-present `ActiveModel::Name`, since the column
 rename), so a filter without `abstract_model_name` was valid.
 
-**UIRA-019 Saved filters belong to their user.** A filter that has an owner is destroyed with its user
-(`dependent: :destroy`); the column is a nullable foreign key to `users`. *Today*: filters saved through
-`save_filters` have `admin_user_id` `nil`: every user who may open `load_filters` for that model sees and
-can delete them. *Intended* (maintainer, 2026-12-12, [#30](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/30)): saving sets the current user as
-owner; `load_filters` lists the user's own filters plus the ownerless ones (shared, from before the
-change); a user deletes only their own, and only an admin deletes an ownerless one.
+**UIRA-019 Saved filters belong to their user.** Given admin ann and bob, a user who is not an admin
+but whose role grants the filter actions, when ann saves `Admins` through `save_filters`, then the
+filter's owner (`admin_user_id`) is ann. Given ann's `Mine`, bob's `Bob's` and an ownerless `Shared`
+(saved before owners existed), when ann opens `/app/user/load_filters`, then `Mine` and `Shared` are
+listed, never `Bob's`. A user deletes (`DELETE ...?id_to_delete=<id>`) their own filter (`Filter
+deleted!`); only an admin deletes a shared one; any other id, another user's filter even for an
+admin or a shared one for bob, answers `404` like an unknown id and deletes nothing. The delete link
+shows only on the filters the user may delete (bob sees it on `Bob's`, not on `Shared`). A filter
+that has an owner is destroyed with its user (`dependent: :destroy`). Fixed after 3.10.1
+([#30](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/30)): before it, filters were
+saved without an owner, and every user who may open `load_filters` saw and could delete them all.
 
 **UIRA-020 Hidden from the RailsAdmin menu.** Given the RailsAdmin config, then `SavedFilter` is not
 listed (`visible false`), and the User form does not show the `saved_filters` field.
@@ -268,10 +273,8 @@ The two RailsAdmin collection actions on every model list: `save_filters`
 and `load_filters` (`lib/collection_actions/load_filters.rb`, GET/DELETE, view
 `load_filters.html.erb`). Both are shown when `authorized?`; a user without the ability is
 redirected like any root action (UIRA-010; probe: a non-admin got `302` on `load_filters`). No caller
-outside this ATOM (see SavedFilter model). The success of a delete is read from the code only: in
-the Dummy app every `SavedFilter#destroy` fails on the missing `action_text_rich_texts` table
-(thecore_backend_commons' rich-text hook), which `RailsAdminAbstractController` turns into a
-`Database Error: ...` flash.
+outside this ATOM (see SavedFilter model). Which filters are listed and deletable is UIRA-019 (each
+user's own plus the shared ones).
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
@@ -317,10 +320,10 @@ namespaced model (`thecore_settings~setting`) the list is always empty (lookup b
 2026-12-12, [#32](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/32)): namespaced models list and link their filters through the current
 abstract model, like `user`.
 
-**UIRA-026 Deleting a saved filter.** *Today*: given a saved filter, when `load_filters` is requested
-with `id_to_delete=<id>` by GET or DELETE, then that filter is destroyed whatever its model, `Filter
-deleted!` is flashed and the page lists the remaining filters of the current model; an unknown id
-answers `404` (success read from the code; see the seam paragraph). *Intended* (maintainer, 2026-12-12,
+**UIRA-026 Deleting a saved filter.** *Today*: given a filter the user may delete (UIRA-019), when
+`load_filters` is requested with `id_to_delete=<id>` by GET or DELETE, then that filter is destroyed
+whatever its model, `Filter deleted!` is flashed and the page lists the remaining filters of the
+current model; an unknown id answers `404`. *Intended* (maintainer, 2026-12-12,
 [#32](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/32)): only a DELETE deletes, and only a filter of the current model; a GET with
 `id_to_delete` deletes nothing and lists.
 

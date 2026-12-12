@@ -109,7 +109,7 @@ Registered via `RailsAdmin::Config::Actions.add_action "<name>", :base, :root`, 
   inline checkbox list and a search box) and fire a real test `PushMessage` via
   `ThecoreBackendCommons::PushNotificationService.dispatch` — see `docs/agents/web-push.md` in
   `thecore_backend_commons` and `docs/agents/custom-actions.md` in `model_driven_api` for the full VAPID flow this
-  exercises.
+  exercises. A posted id of an expired subscriber is ignored (UIRA-017, #28).
 
 ## Member/collection actions (`lib/member_actions/`, `lib/collection_actions/`)
 

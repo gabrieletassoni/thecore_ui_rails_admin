@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Fixed
+- **The push test sends only to active subscribers** (#28, UIRA-017): a posted id of an expired subscriber was sent to and counted; it is now ignored.
 - **Security: `general_computation` results go only to the requesting user** (#39, UIRA-050). They were broadcast on the shared Action Cable `messages` room, which every signed-in client hears; now they go through the new `GeneralComputationChannel` (`stream_for current_user`). A frontend that wants them subscribes to `GeneralComputationChannel`; nothing in the Thecore gems listened to the old topic.
 - **Saving export defaults with no field selected clears them** (#27, UIRA-009): it answered `500`; now the user's `export_<Model>` preference is deleted and the answer is `200`. A failed save (also no name) answers `422` with the validation messages (UIRA-051), and `fields`/`finders` that are not objects or a name that is not text answer `400` (UIRA-052), never `500`.
 - **The LDAP server test shows the user's DN as written** (#34, UIRA-031): a DN with `'`, `&`, `<`, `>` or `"` was shown with literal HTML entities (`cn=O&#39;Brien`). The DN and attributes now reach the page as JSON data inserted as text, and a DN that is not valid UTF-8 no longer answers 500.

@@ -38,7 +38,8 @@ RailsAdmin::Config::Actions.add_action "push_notification_test", :base, :root do
           render action: :push_notification_test, status: :unprocessable_entity
         else
           subscriber_ids = Array(params[:subscriber_ids]).map(&:to_i).select(&:positive?)
-          subscribers    = PushSubscriber.where(id: subscriber_ids)
+          # Only active subscribers, whatever ids are posted (UIRA-017, #28).
+          subscribers    = PushSubscriber.active.where(id: subscriber_ids)
 
           subscribers.each do |subscriber|
             message = PushMessage.create!(

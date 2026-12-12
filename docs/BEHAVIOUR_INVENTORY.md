@@ -53,7 +53,7 @@ duplicate `(user_id, name)`; customer production databases not checked.
 | id | risk | status | test |
 | --- | --- | --- | --- |
 | UIRA-001 | data integrity | confirmed | |
-| UIRA-002 | data integrity | disputed: [#25](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/25) | |
+| UIRA-002 | data integrity | confirmed | `test/user_preference_test.rb` |
 | UIRA-003 | data integrity | confirmed | |
 | UIRA-004 | data integrity | confirmed | |
 | UIRA-005 | data integrity | confirmed | |
@@ -66,14 +66,16 @@ duplicate `(user_id, name)`; customer production databases not checked.
 `export_User` is validated for user A, then it is invalid with `Name has already been taken`; for
 user B it is valid, and `EXPORT_USER` for user A is valid too (case-sensitive).
 
-**UIRA-002 The database allows only one row per name per user.** *Today*: the migration creates
-only non-unique indexes (`index_user_preferences_on_name`, `index_user_preferences_on_user_id`), so a
-second `(user A, export_User)` row written without validation (`insert_all`, or two concurrent saves
-that both pass UIRA-001) is stored, and `UserPreference.where(user_id: A, name: "export_User").first`
-returns one of the two with no defined order. *Intended* (maintainer, 2026-12-12, [#25](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/25)): a new
-migration deletes the duplicate `(user_id, name)` rows, keeping the one with the latest `updated_at`,
-then adds a unique index on `[:user_id, :name]` (`if_not_exists: true`); a second row for the same
-user and name is then refused by the database (`ActiveRecord::RecordNotUnique`).
+**UIRA-002 The database allows only one row per name per user.** Given the table after
+`db/migrate/20261212000001_add_unique_index_to_user_preferences.rb`, when a second `(user A,
+export_User)` row is written past the validation (`save(validate: false)`, or two concurrent saves that
+both pass UIRA-001), then the database refuses it with `ActiveRecord::RecordNotUnique`; user B may still
+store `export_User`. The migration first deletes the duplicate `(user_id, name)` rows already stored,
+keeping the one with the latest `updated_at` (the highest id on a tie), then adds the unique index on
+`[:user_id, :name]` (`if_not_exists: true`, so running it again is harmless). Fixed after 3.10.1
+([#25](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/25)): before it, only the
+non-unique indexes on `name` and on `user_id` existed, so concurrent saves stored both rows and
+`where(user_id:, name:).first` returned one of them with no defined order.
 
 **UIRA-003 The name is required.** Given a preference whose name is `nil`, `""` or `" "`, when it
 is validated, then it is invalid with `Name can't be blank`.

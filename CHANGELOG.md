@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- **One preference per name per user, enforced by the database** (#25, UIRA-002): a new migration deletes duplicate `user_preferences` rows for the same `user_id` and `name`, keeping the most recently updated one, then adds a unique index on `[user_id, name]` (`if_not_exists`). Run `db:migrate` on the host.
+
 ## [3.10.1] - 2026-12-11
 
 ### Changed

@@ -162,9 +162,9 @@ Registered via `RailsAdmin::Config::Actions.add_action "<name>", :base, :root`, 
   present), then sends every user back to the page they asked for before signing in
   (`stored_location_for(resource)`, UIRA-038, #37). With none stored it picks the first `:root`
   action the user `can? :read`, optionally overridden by `ThecoreSettings ns: :main, key:
-  :after_sign_in_redirect_to_root_action` when that action is in the user's allowed set. Signs the user back out (with a
-  flash alert) if no root action is authorized at all — rather than leaving them on a broken
-  RailsAdmin dashboard they can't use.
+  :after_sign_in_redirect_to_root_action` when that action is in the user's allowed set. Signs
+  the user back out (with a flash alert) if no root action is authorized at all — rather than
+  leaving them on a broken RailsAdmin dashboard they can't use.
 - **`ExportConcern`/`BulkDeleteConcern`** (`concern_export.rb`/`concern_bulk_delete.rb`) — see
   above; both override `visible?` identically (records-present-on-index check).
 

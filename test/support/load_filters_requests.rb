@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'minitest/mock'
+require_relative 'stub_ability'
 require_relative 'rails_admin_request_tables'
 require_relative 'test_users'
 
@@ -12,6 +12,7 @@ module LoadFiltersRequests
   included do
     include Devise::Test::IntegrationHelpers
     include TestUsers
+    include StubAbility
 
     setup do
       @ann = create_user('ann@example.com', admin: true)
@@ -32,16 +33,14 @@ module LoadFiltersRequests
     SavedFilter.create!(abstract_model_name: model, name: name, query_string: 'f[admin][1][v]=true', admin_user: owner)
   end
 
-  # A non-admin reaches RailsAdmin only through a role's permissions (thecore_auth_commons): this
-  # stands in for a role granting every action.
-  def with_access_for_everyone(&)
-    full_access = Class.new do
-      include CanCan::Ability
+  # A role granting every action.
+  class FullAccess
+    include CanCan::Ability
 
-      def initialize(_user) = can(:manage, :all)
-    end
-    Ability.stub(:new, ->(user) { full_access.new(user) }, &)
+    def initialize(_user) = can(:manage, :all)
   end
+
+  def with_access_for_everyone(&) = with_ability(FullAccess, &)
 
   # The filter names the load page lists.
   def listed_names

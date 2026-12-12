@@ -486,7 +486,7 @@ see Optional integrations): `ApplicationController`, `User` (with `locale`), `Ab
 | UIRA-036 | security | confirmed | existing, not id-named: `test/access_denied_test.rb` |
 | UIRA-037 | security | confirmed | existing, not id-named: `test/csrf_test.rb` |
 | UIRA-038 | host contract | confirmed | `test/sign_in_landing_test.rb` |
-| UIRA-039 | host contract | confirmed | `test/sign_in_landing_test.rb` |
+| UIRA-039 | host contract | confirmed | `test/main_app_name_test.rb` |
 | UIRA-040 | other | confirmed | existing, not id-named: `test/solid_models_hidden_test.rb`, `test/used_token_hidden_test.rb` |
 
 **UIRA-035 Every RailsAdmin page needs a signed-in user.** Given no session, when any RailsAdmin page

@@ -2,7 +2,7 @@
 
 - **ATOM**: thecore_ui_rails_admin, release line 3 (3.10.0)
 - **Last full audit**: none
-- **Seams**: [Settings RailsAdmin config](#settings-railsadmin-config) · Wiring hub (`after_initialize.rb`: parent controller, auth, excluded models) (not drafted) · Per-model RailsAdmin concerns and default navigation (not drafted) · Root actions (`general_computation`, `active_job_monitor`, `push_notification_test`) (not drafted) · Member actions (`change_password`, `test_ldap_server`) (not drafted) · Collection actions (`save_filters`, `load_filters`) (not drafted) · Abilities (not drafted) · Export and bulk delete concerns (not drafted) · [UserPreference model](#userpreference-model) · SavedFilter model (not drafted) · Layouts and assets (not drafted)
+- **Seams**: [Settings RailsAdmin config](#settings-railsadmin-config) · Wiring hub (`after_initialize.rb`: parent controller, auth, excluded models) (not drafted) · Per-model RailsAdmin concerns and default navigation (not drafted) · [Root actions](#root-actions) · Member actions (`change_password`, `test_ldap_server`, `import_users_from_ldap`) (not drafted) · Collection actions (`save_filters`, `load_filters`) (not drafted) · Abilities (not drafted) · Export and bulk delete concerns (not drafted) · [UserPreference model](#userpreference-model) · SavedFilter model (not drafted) · Layouts and assets (not drafted)
 
 The functional description of this ATOM and its test backlog (thecore ADR 0013). Entries are
 drafted and confirmed seam by seam with the `behaviour-inventory` skill (thecore-skills plugin);
@@ -117,6 +117,97 @@ current user's `export_<ModelName>` preference is deleted and the response is `2
 {"message":"User preference saved"}` (also when there was none); a failed save answers `422` with
 the validation messages.
 
+## Root actions
+
+The three RailsAdmin root actions this gem adds, required from `config/initializers/after_initialize.rb`
+after `RailsAdmin::Config::Actions.all`: `general_computation` (`lib/root_actions/general_computation.rb`,
+GET/POST/PUT/PATCH/DELETE, not in the sidebar), `active_job_monitor`
+(`lib/root_actions/active_job_monitor.rb`, GET, sidebar "Jobs") and `push_notification_test`
+(`lib/root_actions/push_notification_test.rb`, GET/POST, sidebar "Test Push Notification"), with their
+views in `app/views/rails_admin/main/`, companion assets in `app/assets/{javascripts,stylesheets}/rails_admin/actions/`
+and labels in `config/locales/{en,it}.thecore_ui_ra.yml`. `ThecoreUiRailsAdmin.jobs_monitor_path`
+(`lib/thecore_ui_rails_admin.rb`) feeds the monitor. The `general_computation` JSON verbs used by the
+export screen are UserPreference entries (UIRA-008, UIRA-009); its companion JS is inert by design
+(#9), and `active_job_monitor`'s controller only prints `Loading Active Job Monitor Controller` to stdout
+(internal). The push action stores `PushMessage`s and calls
+`ThecoreBackendCommons::PushNotificationService.dispatch` (thecore_backend_commons, in the closure);
+a selection above `LARGE_SUBSCRIBER_THRESHOLD` (10, a top-level constant) asks the browser for a
+`confirm` before posting. No gem or host app outside this ATOM calls these actions (searched: MyTask IMAS
+and its bundle, `vendor/hosts/*`, `vendor/atoms/*`). Probed 2026-12-12 in the Dummy app on PostgreSQL,
+with the push tables from thecore_backend_commons 3.18.0's migrations and `dispatch` stubbed.
+
+| id | risk | status | test |
+| --- | --- | --- | --- |
+| UIRA-010 | security | proposed | |
+| UIRA-011 | security | proposed | |
+| UIRA-012 | other | proposed | |
+| UIRA-013 | host contract | proposed | existing, not id-named: `test/root_actions/active_job_monitor_test.rb` |
+| UIRA-014 | other | proposed | |
+| UIRA-015 | other | proposed | |
+| UIRA-016 | other | proposed | |
+| UIRA-017 | external integrations | proposed | |
+
+**Open questions**
+
+1. **UIRA-011, `general_computation` writes any model.** The probe confirms #26 at full size: an admin
+   posting `{verb: "upsert", model: "User", finders: {email: <own>}, fields: {admin: false, locale: "it"}}`
+   got `200 {"message":"User preference saved"}` and lost their own admin flag. #26 already settles the
+   intended behaviour (only `UserPreference`, `403` otherwise). (a) Same entry, `disputed: #26`, and the
+   probe added to #26. (b) Something else.
+2. **UIRA-012, an unknown verb answers `200 {"message":"No message"}`.** (a) Keep it. (b) `400` with
+   `{"message":"Unknown verb"}` (folded into #26). (c) Drop every verb but `upsert` and `load`, and
+   every HTTP method but GET and POST (also #26).
+3. **UIRA-015, the email filter treats `%` and `_` as wildcards** (`q=%` lists every active
+   subscriber). (a) Keep it: an admin tool, and "list everyone" is handy. (b) Escape them
+   (`sanitize_sql_like`), so `q` is a literal substring.
+4. **UIRA-017, an expired subscriber still gets the message when its id is posted.** The page only
+   offers active subscribers, but the POST sends to any id given (probe: the expired subscriber 3 got a
+   `PushMessage` and a `dispatch`). (a) Keep it. (b) Send only to active subscribers; the others are
+   ignored and not counted.
+
+**UIRA-010 Root actions need the ability.** Given a signed-in user with no admin flag and no role
+permission for the action, when they GET or POST `/app/general_computation` or
+`/app/push_notification_test` (or GET `/app/active_job_monitor`), then they are redirected (`302`) to
+the dashboard `/app/` and nothing runs. An admin (`can :manage, :all`, thecore_auth_commons) passes.
+
+**UIRA-011 `general_computation` upserts any model the request names.** Given an admin, when a JSON
+POST names `model: "User"` with `finders: {email: "admin2@example.com"}` and
+`fields: {admin: false, locale: "it"}`, then that user is updated (`admin` false, `locale` `"it"`) and
+the answer is `200 {"message":"User preference saved"}`: the model is `params[:model].camelize.constantize`
+and the attributes pass `params.permit!`.
+
+**UIRA-012 Unknown verbs and HTML requests.** Given an admin, when a JSON request carries a `verb`
+other than `upsert` or `load`, then the answer is `200 {"message":"No message"}` and nothing is read
+or written; a non-JSON GET renders the empty "General Computation" page (`200`).
+
+**UIRA-013 The jobs monitor embeds the background-jobs dashboard.** Given thecore_background_jobs with
+`monitor_path`, when an admin opens `/app/active_job_monitor`, then the page embeds an iframe whose `src`
+is `ThecoreBackgroundJobs.monitor_path`; without `monitor_path` (thecore_background_jobs < 3.1) it is
+`"#{RAILS_RELATIVE_URL_ROOT or "/"}/jobs"` with duplicate slashes squeezed. The action is labelled
+`Jobs` in English and Italian, in the menu, title and breadcrumb.
+
+**UIRA-014 The push page lists subscribers only after a search.** Given active subscribers for
+`bob@example.com` and `carol@x.org` and an expired one for `bob@example.com`, when an admin opens
+`/app/push_notification_test` with no `q`, then the badge reads `2 active subscriber(s)`, the email
+suggestions are `bob@example.com` and `carol@x.org`, and no subscriber checkbox is shown (the
+no-filter disclaimer instead).
+
+**UIRA-015 The search is a case-insensitive email substring over active subscribers.** Given the
+subscribers above, when `q` is `BOB`, then only the active subscriber of `bob@example.com` is listed;
+`q=%` lists both active ones; a `q` matching nobody shows `No active subscribers found for this email.`
+
+**UIRA-016 A blank title sends nothing.** Given an admin, when they POST a `title` that is empty or
+only spaces, then the page re-renders with `422` and `Title can't be blank`, and no message is stored
+or dispatched.
+
+**UIRA-017 Sending creates one message per selected subscriber.** Given an admin, when they POST
+`title: " Hi "`, `body: "b"`, `url: ""` and `subscriber_ids: [1, 3, 0, -1, "x", 999]`, then one
+`PushMessage` (`title` `"Hi"`, `body` `"b"`, `url` and `icon` nil) is stored and dispatched through
+`ThecoreBackendCommons::PushNotificationService.dispatch` for each existing id (1 and 3, the latter
+expired), ids that are not positive integers or not found are ignored, and the answer redirects to
+`/app/push_notification_test` with `Sent test notification to 2 subscriber(s)`. With no id it says
+`0 subscriber(s)`.
+
 ## Optional integrations
 
 Every guard on a constant outside the gemspec's dependency closure, classified at the ATOM test
@@ -130,7 +221,7 @@ myprint-default, mytask-default, mytrack-default, mywarehouse-bancolini/-default
 | `config/initializers/after_initialize.rb` `UsedToken rescue puts ...` (model_driven_api, not a dependency) | Wiring hub | D | the constant probe is deleted: `"UsedToken"` is excluded from RailsAdmin by name, which RailsAdmin accepts and which is harmless when model_driven_api is absent (`test/used_token_hidden_test.rb`) |
 | `ApplicationController`, `User`, `Ability`, `ApplicationCable::Connection` (unguarded, used in `after_initialize.rb` and the engines it builds on) | Wiring hub | C | host contract: the host's classes; the Dummy app's `test/dummy/app/models` and `app/channels` stand in for them |
 
-The UserPreference model seam has no guard (`ThecoreBackendCommons.smart_merge` is in the closure).
+The UserPreference model and Root actions seams have no guard (`ThecoreBackendCommons.smart_merge` is in the closure).
 
 Not integrations: `defined?(ThecoreBackgroundJobs)` in `ThecoreUiRailsAdmin.jobs_monitor_path`
 (thecore_background_jobs is in the closure, via thecore_backend_commons; the `respond_to?(:monitor_path)`

@@ -2,7 +2,7 @@
 
 - **ATOM**: thecore_ui_rails_admin, release line 3 (3.10.0)
 - **Last full audit**: none
-- **Seams**: [Settings RailsAdmin config](#settings-railsadmin-config) · Wiring hub (`after_initialize.rb`: parent controller, auth, excluded models) (not drafted) · Per-model RailsAdmin concerns and default navigation (not drafted) · [Root actions](#root-actions) · Member actions (`change_password`, `test_ldap_server`, `import_users_from_ldap`) (not drafted) · [Collection actions](#collection-actions) · Abilities (not drafted) · Export and bulk delete concerns (not drafted) · [UserPreference model](#userpreference-model) · [SavedFilter model](#savedfilter-model) · Layouts and assets (not drafted)
+- **Seams**: [Settings RailsAdmin config](#settings-railsadmin-config) · Wiring hub (`after_initialize.rb`: parent controller, auth, excluded models) (not drafted) · Per-model RailsAdmin concerns and default navigation (not drafted) · [Root actions](#root-actions) · [Member actions](#member-actions) · [Collection actions](#collection-actions) · Abilities (not drafted) · Export and bulk delete concerns (not drafted) · [UserPreference model](#userpreference-model) · [SavedFilter model](#savedfilter-model) · Layouts and assets (not drafted)
 
 The functional description of this ATOM and its test backlog (thecore ADR 0013). Entries are
 drafted and confirmed seam by seam with the `behaviour-inventory` skill (thecore-skills plugin);
@@ -294,6 +294,70 @@ answers `404` (success read from the code; see the seam paragraph). *Intended* (
 [#32](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/32)): only a DELETE deletes, and only a filter of the current model; a GET with
 `id_to_delete` deletes nothing and lists.
 
+## Member actions
+
+The RailsAdmin member actions this gem ships in `lib/member_actions/`: `change_password` (GET/PATCH,
+shown on `User` rows, view `change_password.html.erb`) and `test_ldap_server` (GET/POST, shown on
+`LdapServer` rows, views `test_ldap_server.html.erb` and `.js.erb`), both required from
+`config/initializers/after_initialize.rb`; and `import_users_from_ldap` (GET, `LdapServer` rows,
+enqueues `BackgroundLdapImportJob`, flashes `✅ Avviato l'import in background degli utenti da <host>`),
+whose `require` is commented out ("a bit risky to have it in the UI"): it is not registered, so its file,
+view and assets ship unused. Authorization is RailsAdmin's per action and object (admins pass, UIRA-010).
+`LdapServer#test_connection` and `Ldap::Authenticator#auth_on_single_server` come from
+thecore_auth_commons (in the closure, >= 3.6.5). No caller outside this ATOM. Probed 2026-12-12 in the
+Dummy app on PostgreSQL (password length 6..128 there; the host's Devise config decides it).
+
+| id | risk | status | test |
+| --- | --- | --- | --- |
+| UIRA-027 | security | proposed | existing, not id-named: `test/member_actions/change_password_test.rb` |
+| UIRA-028 | security | proposed | existing, not id-named: `test/member_actions/change_password_test.rb` |
+| UIRA-029 | other | proposed | |
+| UIRA-030 | external integrations | proposed | existing, not id-named: `test/member_actions/test_ldap_server_test.rb` |
+| UIRA-031 | external integrations | proposed | existing, not id-named: `test/member_actions/test_ldap_server_test.rb` |
+
+**Open questions**
+
+1. **UIRA-029, changing your own password signs you out.** Devise rotates the session on a password
+   change, so an admin who sets their own password is sent to `/users/sign_in` on the next click.
+   (a) Keep it (signing in again with the new password is a fine check). (b) Keep them signed in
+   (`bypass_sign_in` when the object is the current user).
+2. **UIRA-029, a PATCH without `user` answers `500`.** (a) Answer like a failed validation (`406`, the
+   form again). (b) Keep it: the form always sends `user`.
+3. **UIRA-031, the LDAP user's attributes are inserted as HTML.** `test_ldap_server.js.erb` escapes
+   them for a JS string (`j`) but `append`s them as markup, so an attribute value with HTML (e.g. a
+   `description` set in the directory) renders in the admin's page. (a) Insert them as text. (b) Keep it.
+4. **`import_users_from_ldap`, shipped but never loaded.** (a) Delete the action, its view and assets
+   (no entry). (b) Keep the files for a later opt-in (no entry until it is loaded).
+
+**UIRA-027 Only an authorized user changes a password.** Given a signed-in admin, when they PATCH
+`/app/user/<id>/change_password` with `user[password]` and `user[password_confirmation]` both
+`N3w$ecretX` for another user, then that user's password is changed and the admin is redirected to
+`/app/user` with `Your password was changed successfully`. A non-admin with no role permission is
+redirected to `/app/` (`302`) on GET and PATCH, even for their own row, and nothing changes. The action
+is offered only on `User` rows.
+
+**UIRA-028 A refused password re-renders the form.** Given the change_password form, when the
+password is too short (`short`) or the confirmation does not match, then the answer is `406` with the
+form again, each field's own error inline (`is too short (minimum is 6 characters)` in the Dummy app),
+a generic error banner that does not repeat it, the password fields empty, and the password unchanged.
+The page shows the requirements with the configured minimum length (`User.password_length.min`).
+
+**UIRA-029 Changing your own password, and a malformed PATCH.** Given a signed-in admin, when they
+change their own password, then the answer redirects to `/app/user` and the next request goes to
+`/users/sign_in` (signed out). A PATCH without the `user` parameter answers `500`.
+
+**UIRA-030 The server test reports the admin bind.** Given an `LdapServer`, when an admin opens
+`/app/ldap_server/<id>/test_ldap_server`, then the page shows success only if the admin bind worked,
+otherwise danger with the reason (no admin credentials, connection refused, wrong password); never a
+`500`. The page lists host, port, admin DN, base DN, SSL and authentication field, never the admin
+password.
+
+**UIRA-031 A user's credentials are tested only on a working server.** Given a server whose test
+succeeded, when an admin POSTs `email` and `password` by XHR, then the answer adds whether that user
+authenticated (`warning` if not) and, if so, shows the user's DN and attributes (invalid UTF-8 replaced
+by `�`); a server whose test failed never tries the user; an LDAP or connection error while
+authenticating is shown as danger with its message, no `500` and no user.
+
 ## Optional integrations
 
 Every guard on a constant outside the gemspec's dependency closure, classified at the ATOM test
@@ -307,7 +371,7 @@ myprint-default, mytask-default, mytrack-default, mywarehouse-bancolini/-default
 | `config/initializers/after_initialize.rb` `UsedToken rescue puts ...` (model_driven_api, not a dependency) | Wiring hub | D | the constant probe is deleted: `"UsedToken"` is excluded from RailsAdmin by name, which RailsAdmin accepts and which is harmless when model_driven_api is absent (`test/used_token_hidden_test.rb`) |
 | `ApplicationController`, `User`, `Ability`, `ApplicationCable::Connection` (unguarded, used in `after_initialize.rb` and the engines it builds on) | Wiring hub | C | host contract: the host's classes; the Dummy app's `test/dummy/app/models` and `app/channels` stand in for them |
 
-The UserPreference model, Root actions, SavedFilter model and Collection actions seams have no guard (`ThecoreBackendCommons.smart_merge` is in the closure).
+The UserPreference model, Root actions, SavedFilter model, Collection actions and Member actions seams have no guard (`ThecoreBackendCommons.smart_merge` is in the closure).
 
 Not integrations: `defined?(ThecoreBackgroundJobs)` in `ThecoreUiRailsAdmin.jobs_monitor_path`
 (thecore_background_jobs is in the closure, via thecore_backend_commons; the `respond_to?(:monitor_path)`

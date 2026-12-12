@@ -362,16 +362,8 @@ code).
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| UIRA-032 | security | proposed | |
-| UIRA-033 | security | proposed | |
-
-**Open questions**
-
-1. **UIRA-033, role permissions come last.** A database `Permission` such as `can manage all` on a
-   role is applied after this gem's `cannot`s, so it re-allows creating, showing and destroying
-   Settings and editing Actions for that role's users. (a) Keep it: role permissions are the explicit,
-   site-specific override. (b) Make this gem's `cannot`s final (applied after the database
-   permissions).
+| UIRA-032 | security | confirmed | |
+| UIRA-033 | security | disputed: [#36](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/36) | |
 
 **UIRA-032 Everyone signed in reaches RailsAdmin and its dashboard.** Given any user, admin or not
 (even `nil`), when the ability is built, then `can?(:access, :rails_admin)` and
@@ -381,8 +373,10 @@ code).
 **UIRA-033 Settings and Actions are list-and-edit only, even for admins.** Given an admin, when the
 ability is built, then on `ThecoreSettings::Setting` `index` and `edit` are allowed and `create`,
 `destroy` and `show` are not; on `Action` `index` is allowed and `edit`, `update`, `show`, `destroy`
-and `create` are not. A role `Permission` in the database is applied after these rules and can
-override them.
+and `create` are not. *Today*: a role `Permission` in the database is applied
+after these rules and can override them (e.g. `can manage all` re-allows them). *Intended* (maintainer,
+2026-12-12, [#36](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/36)): these rules are final, whatever the role permissions say (needs an extension
+point in thecore_auth_commons, ADR 0014 kind B, released as a pair).
 
 ## Export and bulk delete concerns
 
@@ -395,7 +389,7 @@ Dummy app a model list page fails on missing tables (thecore_backend_commons' ho
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| UIRA-034 | other | proposed | |
+| UIRA-034 | other | confirmed | |
 
 **UIRA-034 Export and bulk delete appear only on a non-empty list.** Given a model list
 (`index`), when it renders, then the Export and bulk Delete buttons are shown only if the user is

@@ -49,7 +49,7 @@ already be loaded):
   `edit_path`/`index_path`/... helper call anywhere in the app. This call is a no-op once
   `@@actions` is already initialized, so it's safe regardless of the real boot order elsewhere.
 - `RailsAdmin::Config.main_app_name` reads `ThecoreSettings ns: :main, key: :app_name` (falls
-  back to `ENV["APP_NAME"]`, then `"Thecore"`).
+  back to `ENV["APP_NAME"]`, then `"Thecore"`, also when blank or unreadable; UIRA-039).
 - Excludes ActionText/ActiveStorage/ActionMailbox internal models, plus `UsedToken`
   (`model_driven_api`'s JWT blacklist table) from the RailsAdmin sidebar — `UsedToken` is
   excluded by name (a string), since `model_driven_api` is not a dependency (thecore ADR 0014).
@@ -159,10 +159,10 @@ Registered via `RailsAdmin::Config::Actions.add_action "<name>", :base, :root`, 
 
 - **`ConcernRAApplicationController`** (`concern_r_a_application_controller.rb`) — overrides
   `after_sign_in_path_for`: sets `I18n.locale` from the signed-in user's `locale` field (if
-  present), then picks a landing page as the first `:root` action the user `can? :read`,
-  optionally overridden by `ThecoreSettings ns: :main, key: :after_sign_in_redirect_to_root_action`
-  when that action is actually in the user's allowed set, and otherwise falls back to any
-  `stored_location_for(resource)` recorded by Devise/Warden. Signs the user back out (with a
+  present), then sends every user back to the page they asked for before signing in
+  (`stored_location_for(resource)`, UIRA-038, #37). With none stored it picks the first `:root`
+  action the user `can? :read`, optionally overridden by `ThecoreSettings ns: :main, key:
+  :after_sign_in_redirect_to_root_action` when that action is in the user's allowed set. Signs the user back out (with a
   flash alert) if no root action is authorized at all — rather than leaving them on a broken
   RailsAdmin dashboard they can't use.
 - **`ExportConcern`/`BulkDeleteConcern`** (`concern_export.rb`/`concern_bulk_delete.rb`) — see

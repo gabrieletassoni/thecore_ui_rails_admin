@@ -485,8 +485,8 @@ see Optional integrations): `ApplicationController`, `User` (with `locale`), `Ab
 | UIRA-035 | security | confirmed | |
 | UIRA-036 | security | confirmed | existing, not id-named: `test/access_denied_test.rb` |
 | UIRA-037 | security | confirmed | existing, not id-named: `test/csrf_test.rb` |
-| UIRA-038 | host contract | disputed: [#37](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/37) | |
-| UIRA-039 | host contract | disputed: [#37](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/37) | |
+| UIRA-038 | host contract | confirmed | `test/sign_in_landing_test.rb` |
+| UIRA-039 | host contract | confirmed | `test/sign_in_landing_test.rb` |
 | UIRA-040 | other | confirmed | existing, not id-named: `test/solid_models_hidden_test.rb`, `test/used_token_hidden_test.rb` |
 
 **UIRA-035 Every RailsAdmin page needs a signed-in user.** Given no session, when any RailsAdmin page
@@ -501,19 +501,23 @@ or to the dashboard when there is no Referer, with `You are not authorized to ac
 without the authenticity token, then it is refused with `422`.
 
 **UIRA-038 Where a user lands after signing in.** Given a user signing in, then the locale becomes the
-user's `locale` (or the default), and they are redirected to the page they asked for before signing in;
-when there is none, to the root action named by the setting `main.after_sign_in_redirect_to_root_action`
-if they can read it (probe: `active_job_monitor` → `/app/active_job_monitor`), otherwise to the first
-root action they can read (the dashboard, `/app/`). With no readable root action they are signed out and
-sent to `/` with `Your user is not authorized to access any page.` A doubled `RAILS_RELATIVE_URL_ROOT`
-prefix is collapsed. *Today*: the asked-for page is used only for users with `manage all`
-(`can?(resource, :all)`, arguments swapped; probe: admin → `/app/user`, a non-admin → `/app/`).
-*Intended* (maintainer, 2026-12-12, [#37](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/37)): for every user.
+user's `locale` (or the default), and they are redirected to the page they asked for before signing in
+(a role user who opened `/app/user` lands on `/app/user`); when there is none, to the root action named
+by the setting `main.after_sign_in_redirect_to_root_action` if they can read it (probe:
+`active_job_monitor` → `/app/active_job_monitor`), otherwise to the first root action they can read (the
+dashboard, `/app/`). With no readable root action they are signed out and sent to `/` with `Your user is
+not authorized to access any page.` A doubled `RAILS_RELATIVE_URL_ROOT` prefix is collapsed. RailsAdmin
+still denies the asked page to a user who may not open it (UIRA-036). Fixed after 3.10.1
+([#37](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/37)): before it, the asked-for
+page was used only for users with `manage all` (`can?(resource, :all)`, arguments swapped), so a role
+user always landed on the dashboard.
 
 **UIRA-039 The app name shown in RailsAdmin.** Given the setting `main.app_name` with `raw` `SetApp`,
-then RailsAdmin's main app name is `SetApp`; without it, `ENV["APP_NAME"]` (`EnvApp`); `Thecore` if
-reading the setting raises (e.g. no table yet). *Today*: without both it is `nil` (blank). *Intended*
-(maintainer, 2026-12-12, [#37](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/37)): `Thecore`.
+then RailsAdmin's main app name is `SetApp`; without it, `ENV["APP_NAME"]` (`EnvApp`); without both,
+or with both blank, `Thecore`. A setting that cannot be read (e.g. no table yet) counts as missing.
+Fixed after 3.10.1 ([#37](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/37)): before
+it, without both the name was `nil` (blank), and an unreadable setting gave `Thecore` even with
+`APP_NAME` set.
 
 **UIRA-040 RailsAdmin hides framework models.** Given the RailsAdmin config, then `ActionText::RichText`,
 `ActionText::EncryptedRichText`, `ActiveStorage::Blob`, `ActiveStorage::Attachment`,

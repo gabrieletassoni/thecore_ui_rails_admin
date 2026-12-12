@@ -247,28 +247,12 @@ the Dummy app every `SavedFilter#destroy` fails on the missing `action_text_rich
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| UIRA-021 | other | proposed | existing, not id-named: `test/collection_actions/save_filters_test.rb` |
-| UIRA-022 | other | proposed | existing, not id-named: `test/collection_actions/save_filters_test.rb` |
-| UIRA-023 | security | proposed | |
-| UIRA-024 | data integrity | proposed | existing, not id-named: `test/collection_actions/save_filters_test.rb` |
-| UIRA-025 | other | proposed | |
-| UIRA-026 | data integrity | proposed | |
-
-**Open questions**
-
-1. **UIRA-023, the preview is not escaped (reflected XSS).** The Referer's query string, which any
-   page linking to `/app/<model>/save_filters` controls, is rendered `html_safe`: a filter value
-   `<img src=x onerror=alert(1)>` reaches the page as a live tag. (a) Escape every label, operator
-   and value (security bug). (b) Keep it.
-2. **UIRA-025, namespaced models never list their filters.** A filter saved on
-   `/app/thecore_settings~setting` is stored as `ThecoreSettings::Setting`, but `load_filters` looks
-   for `params[:model_name].classify` (`ThecoreSettings~setting`) and lists nothing; its link would
-   also use `thecore_settings/setting` instead of RailsAdmin's `thecore_settings~setting`. (a) Fix it:
-   look up and link through the current abstract model. (b) Keep it.
-3. **UIRA-026, delete by GET, any model.** `id_to_delete` deletes on a GET too (the list's links
-   send `data-method="delete"`, which needs rails-ujs), and deletes a filter of any model, not only
-   the current one. (a) Only on DELETE, and only a filter of the current model (plus the owner rule
-   from UIRA-019 if per user). (b) Keep it.
+| UIRA-021 | other | confirmed | existing, not id-named: `test/collection_actions/save_filters_test.rb` |
+| UIRA-022 | other | confirmed | existing, not id-named: `test/collection_actions/save_filters_test.rb` |
+| UIRA-023 | security | disputed: [#31](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/31) | |
+| UIRA-024 | data integrity | confirmed | existing, not id-named: `test/collection_actions/save_filters_test.rb` |
+| UIRA-025 | other | disputed: [#32](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/32) | |
+| UIRA-026 | data integrity | disputed: [#32](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/32) | |
 
 **UIRA-021 Nothing to save goes back to the list.** Given a signed-in admin, when they open or POST
 `/app/user/save_filters` with no Referer, a malformed one, or a Referer without a query string, then
@@ -282,9 +266,11 @@ The preview joins one `<label> <operator> <value>` line per condition with `<br>
 read `Yes` and `No`, array values are joined with `, `, conditions with a blank operator or value are
 skipped; no `f` parameter reads `No filters to be saved`, an unknown model `Unknown model`.
 
-**UIRA-023 The preview renders the Referer's values as HTML.** Given a Referer whose filter value is
-`<img src=x onerror=alert(1)>`, when the admin opens `save_filters`, then the page contains that tag
-unescaped.
+**UIRA-023 The preview shows the Referer's values as text.** *Today*: given a Referer whose filter
+value is `<img src=x onerror=alert(1)>`, when the admin opens `save_filters`, then the page contains that
+tag unescaped (reflected XSS). *Intended* (maintainer, 2026-12-12, [#31](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/31)): every label,
+operator and value is HTML-escaped, only the `<br>` separators stay markup, so the page shows
+`&lt;img src=x onerror=alert(1)&gt;`.
 
 **UIRA-024 Saving stores the whole list query.** Given the Referer above, when the admin POSTs
 `filter_name: "Admins"`, then a `SavedFilter` is stored with `abstract_model_name` `"User"`, `name`
@@ -295,13 +281,18 @@ again stores a second filter.
 
 **UIRA-025 The load page lists the model's saved filters.** Given two filters saved on `user`, when
 any admin opens `/app/user/load_filters`, then both are listed by name, each with a link to
-`/app/user?<query_string>` and a delete link `/app/user/load_filters?id_to_delete=<id>`. For a
-namespaced model (`thecore_settings~setting`) the list is always empty.
+`/app/user?<query_string>` and a delete link `/app/user/load_filters?id_to_delete=<id>`. *Today*: for a
+namespaced model (`thecore_settings~setting`) the list is always empty (lookup by
+`params[:model_name].classify`, link by `abstract_model_name.underscore`). *Intended* (maintainer,
+2026-12-12, [#32](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/32)): namespaced models list and link their filters through the current
+abstract model, like `user`.
 
-**UIRA-026 Deleting a saved filter.** Given a saved filter, when `load_filters` is requested with
-`id_to_delete=<id>` by GET or DELETE, then that filter is destroyed whatever its model, `Filter
+**UIRA-026 Deleting a saved filter.** *Today*: given a saved filter, when `load_filters` is requested
+with `id_to_delete=<id>` by GET or DELETE, then that filter is destroyed whatever its model, `Filter
 deleted!` is flashed and the page lists the remaining filters of the current model; an unknown id
-answers `404`. (Success read from the code; see the seam paragraph.)
+answers `404` (success read from the code; see the seam paragraph). *Intended* (maintainer, 2026-12-12,
+[#32](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/32)): only a DELETE deletes, and only a filter of the current model; a GET with
+`id_to_delete` deletes nothing and lists.
 
 ## Optional integrations
 

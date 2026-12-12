@@ -2,7 +2,6 @@
 //= require 'rails_admin/custom/thecore/ui'
 //= require 'channels/index'
 const adjustIframe = function (obj) {
-    console.log("Resizing");
     obj.style.height = obj.contentWindow.document.body.scrollHeight + 'px';
 };
 
@@ -10,25 +9,10 @@ let currentURL = new URL(window.location.href);
 
 $(document).on('turbo:load', function (event) {
     currentURL = new URL(event.originalEvent.detail.url);
-    console.log("Page loaded listening to turbo:load event", currentURL.href);
-    console.log(" - Protocol:", currentURL.protocol);
-    console.log(" - Username:", currentURL.username);
-    console.log(" - Password:", currentURL.password);
-    console.log(" - Host:", currentURL.host);
-    console.log(" - Hostname:", currentURL.hostname);
-    console.log(" - Port:", currentURL.port);
-    console.log(" - Pathname:", currentURL.pathname);
     // Get the current user ID from a meta tag
     document.currentUserId = document.querySelector('meta[name="current-user-id"]').getAttribute('content');
     // Get the current url pathname, is the first string between app/ and the first / encountered, i.e. /app/location/bulk/action, in this case is location
     document.currentModelName = currentURL.pathname.split('/')[2];
-    console.log(" - Controller:", document.currentModelName);
-    console.log(" - Search:", currentURL.search);
-    currentURL.searchParams.forEach((v, k) => {
-        console.log(`  - ${k}: ${v}`);
-    })
-    console.log(" - Hash:", currentURL.hash);
-
 
     // Remove any existing logo to avoid duplicates
     $(".navbar-brand-logo").remove();

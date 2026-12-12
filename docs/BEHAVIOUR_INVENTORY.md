@@ -251,8 +251,8 @@ the Dummy app every `SavedFilter#destroy` fails on the missing `action_text_rich
 | id | risk | status | test |
 | --- | --- | --- | --- |
 | UIRA-021 | other | confirmed | existing, not id-named: `test/collection_actions/save_filters_test.rb` |
-| UIRA-022 | other | confirmed | existing, not id-named: `test/collection_actions/save_filters_test.rb` |
-| UIRA-023 | security | disputed: [#31](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/31) | |
+| UIRA-022 | other | confirmed | `test/collection_actions/save_filters_test.rb` |
+| UIRA-023 | security | confirmed | `test/collection_actions/save_filters_test.rb` |
 | UIRA-024 | data integrity | confirmed | existing, not id-named: `test/collection_actions/save_filters_test.rb` |
 | UIRA-025 | other | disputed: [#32](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/32) | |
 | UIRA-026 | data integrity | disputed: [#32](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/32) | |
@@ -269,11 +269,13 @@ The preview joins one `<label> <operator> <value>` line per condition with `<br>
 read `Yes` and `No`, array values are joined with `, `, conditions with a blank operator or value are
 skipped; no `f` parameter reads `No filters to be saved`, an unknown model `Unknown model`.
 
-**UIRA-023 The preview shows the Referer's values as text.** *Today*: given a Referer whose filter
-value is `<img src=x onerror=alert(1)>`, when the admin opens `save_filters`, then the page contains that
-tag unescaped (reflected XSS). *Intended* (maintainer, 2026-12-12, [#31](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/31)): every label,
-operator and value is HTML-escaped, only the `<br>` separators stay markup, so the page shows
-`&lt;img src=x onerror=alert(1)&gt;`.
+**UIRA-023 The preview shows the Referer's values as text.** Given a Referer whose filter value, field
+name or operator contains HTML (`<img src=x onerror=alert(1)>`), when the admin opens `save_filters`,
+then the preview shows it escaped (`Email Is &lt;img src=x onerror=alert(1)&gt;`) and the page holds no
+such tag; only the `<br>` between conditions is markup. Fixed after 3.10.1
+([#31](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/31)): before it, the preview was
+built unescaped and marked `html_safe`, so any page linking to `/app/<model>/save_filters` could run
+script in the admin's page (reflected XSS).
 
 **UIRA-024 Saving stores the whole list query.** Given the Referer above, when the admin POSTs
 `filter_name: "Admins"`, then a `SavedFilter` is stored with `abstract_model_name` `"User"`, `name`

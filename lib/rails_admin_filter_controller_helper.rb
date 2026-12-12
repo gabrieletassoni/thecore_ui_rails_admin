@@ -34,7 +34,9 @@ module RailsAdminFilterControllerHelper
           value.to_s
         end
 
-        filters << "#{label} #{op_label} #{value_str}"
+        # Every part comes from the Referer's query string, which any page can choose: escaped, so
+        # only the <br> separators below are markup (UIRA-023, #31).
+        filters << ERB::Util.html_escape("#{label} #{op_label} #{value_str}")
       end
     end
 

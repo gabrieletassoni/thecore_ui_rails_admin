@@ -66,4 +66,33 @@ class SaveFiltersTest < ActionDispatch::IntegrationTest
     assert_redirected_to rails_admin.index_path(model_name: "user")
     assert_equal NOTHING_TO_SAVE, flash[:notice]
   end
+
+  # The preview of save_filters, as the admin's page shows it.
+  def preview_for(query)
+    get rails_admin.save_filters_path(model_name: "user"), headers: { "Referer" => "#{rails_admin.index_url(model_name: "user")}?#{query}" }
+    assert_response :success
+    css_select("label[for=filter_query] + div").first.inner_html.strip
+  end
+
+  test "UIRA-023 HTML in a filter value is shown as text, never as markup" do
+    preview = preview_for("f[email][1][o]=is&f[email][1][v]=#{CGI.escape("<img src=x onerror=alert(1)>")}")
+
+    assert_equal "Email Is &lt;img src=x onerror=alert(1)&gt;", preview
+    assert_select "img[onerror]", false
+  end
+
+  test "UIRA-023 HTML in a field name or an operator is shown as text too" do
+    preview = preview_for("f[#{CGI.escape("<b>x</b>")}][1][o]=#{CGI.escape("<i>op</i>")}&f[#{CGI.escape("<b>x</b>")}][1][v]=1")
+
+    assert_not_includes preview, "<b>"
+    assert_not_includes preview, "<i>"
+    assert_includes preview, "&lt;b&gt;"
+    assert_includes preview, "&lt;i&gt;"
+  end
+
+  test "UIRA-022 ordinary filters keep their readable preview, one condition per line" do
+    preview = preview_for("#{FILTERS}&f[admin][2][o]=_discard&f[admin][2][v]=true")
+
+    assert_equal "Email Like admin<br>Administrator? Discard Yes", preview
+  end
 end

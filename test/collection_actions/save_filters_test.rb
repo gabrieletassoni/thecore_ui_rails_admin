@@ -69,6 +69,7 @@ class SaveFiltersTest < ActionDispatch::IntegrationTest
     assert_redirected_to rails_admin.index_path(model_name: "user")
     saved = SavedFilter.sole
     assert_equal "Admins", saved.name
+    assert_equal "User", saved.abstract_model_name
     assert_equal FILTERS, saved.query_string
   end
 

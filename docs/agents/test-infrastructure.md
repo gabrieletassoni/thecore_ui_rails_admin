@@ -29,7 +29,9 @@ therefore exist; that's why `test/support/rails_admin_request_tables.rb` creates
 the Action Text / Active Storage tables (any destroy deletes the record's `rich_content`, which
 thecore_backend_commons gives every model). A non-admin reaches RailsAdmin only through a role's
 permissions: `test/support/load_filters_requests.rb` stubs `Ability.new` with a full-access
-ability instead of building the permission tables.
+ability instead of building the permission tables. `test/abilities_test.rb` builds a real role
+`Permission` (the support file also creates `predicates`, `actions`, `targets` and the `roles.name`
+and `permissions` columns they need).
 
 **Its boot had never previously completed against a
 full `Bundler.require`** until the default-navigation feature's PR fixed it — worth knowing if

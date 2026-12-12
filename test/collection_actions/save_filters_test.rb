@@ -11,7 +11,8 @@ class SaveFiltersTest < ActionDispatch::IntegrationTest
   FILTERS = "f%5Bemail%5D%5B1%5D%5Bo%5D=like&f%5Bemail%5D%5B1%5D%5Bv%5D=admin"
 
   setup do
-    sign_in User.create!(email: "admin@example.com", password: "Sup3r$ecret", password_confirmation: "Sup3r$ecret", admin: true)
+    @admin = User.create!(email: "admin@example.com", password: "Sup3r$ecret", password_confirmation: "Sup3r$ecret", admin: true)
+    sign_in @admin
     # The dummy app has no asset pipeline, so the full RailsAdmin layout's `_head` raises: render
     # the inner `rails_admin/content` layout instead (docs/agents/test-infrastructure.md).
     @original_layout = RailsAdmin::MainController._layout
@@ -109,5 +110,12 @@ class SaveFiltersTest < ActionDispatch::IntegrationTest
 
   test "UIRA-022 a list query without filters previews No filters to be saved" do
     assert_equal "<p>No filters to be saved</p>", preview_for("sort=email")
+  end
+
+  test "UIRA-019 a saved filter belongs to the user who saved it" do
+    post rails_admin.save_filters_path(model_name: "user"), params: { filter_name: "Admins" },
+                                                            headers: { "Referer" => list_url(FILTERS) }
+
+    assert_equal @admin, SavedFilter.sole.admin_user
   end
 end

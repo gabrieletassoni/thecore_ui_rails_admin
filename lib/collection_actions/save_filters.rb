@@ -24,6 +24,7 @@ RailsAdmin::Config::Actions.add_action "save_filters", :base, :collection do
                 redirect_to back_or_index
             elsif request.post?
                 SavedFilter.create!(
+                    admin_user: current_user, # each user's own filters (UIRA-019, #30)
                     abstract_model_name: @abstract_model,
                     name: params[:filter_name],
                     query_string: query_string

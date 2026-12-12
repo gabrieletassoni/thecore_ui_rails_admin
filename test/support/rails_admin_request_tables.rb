@@ -73,3 +73,40 @@ ActiveRecord::Base.connection.create_table(:ldap_servers, force: true) do |t|
   t.string :code
   t.timestamps
 end
+
+# thecore_backend_commons gives every ApplicationRecord `has_rich_text :rich_content`, so destroying
+# any record (a SavedFilter from load_filters, UIRA-019) deletes its rich text and that text's
+# attachments. Columns mirror Rails' own Action Text and Active Storage migrations.
+ActiveRecord::Base.connection.create_table(:active_storage_blobs, force: true) do |t|
+  t.string :key, null: false
+  t.string :filename, null: false
+  t.string :content_type
+  t.text :metadata
+  t.string :service_name, null: false
+  t.bigint :byte_size, null: false
+  t.string :checksum
+  t.datetime :created_at, null: false
+  t.index [:key], unique: true
+end
+
+ActiveRecord::Base.connection.create_table(:active_storage_attachments, force: true) do |t|
+  t.string :name, null: false
+  t.references :record, null: false, polymorphic: true, index: false
+  t.references :blob, null: false
+  t.datetime :created_at, null: false
+  t.index %i[record_type record_id name blob_id], name: :index_active_storage_attachments_uniqueness, unique: true
+end
+
+ActiveRecord::Base.connection.create_table(:active_storage_variant_records, force: true) do |t|
+  t.belongs_to :blob, null: false, index: false
+  t.string :variation_digest, null: false
+  t.index %i[blob_id variation_digest], name: :index_active_storage_variant_records_uniqueness, unique: true
+end
+
+ActiveRecord::Base.connection.create_table(:action_text_rich_texts, force: true) do |t|
+  t.string :name, null: false
+  t.text :body
+  t.references :record, null: false, polymorphic: true, index: false
+  t.timestamps
+  t.index %i[record_type record_id name], name: :index_action_text_rich_texts_uniqueness, unique: true
+end

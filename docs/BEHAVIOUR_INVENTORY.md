@@ -318,7 +318,7 @@ Dummy app on PostgreSQL (password length 6..128 there; the host's Devise config 
 | UIRA-028 | security | confirmed | existing, not id-named: `test/member_actions/change_password_test.rb` |
 | UIRA-029 | other | disputed: [#33](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/33) | |
 | UIRA-030 | external integrations | confirmed | existing, not id-named: `test/member_actions/test_ldap_server_test.rb` |
-| UIRA-031 | security | disputed: [#34](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/34) | existing, not id-named: `test/member_actions/test_ldap_server_test.rb` |
+| UIRA-031 | external integrations | confirmed | `test/member_actions/test_ldap_server_test.rb` |
 
 **UIRA-027 Only an authorized user changes a password.** Given a signed-in admin, when they PATCH
 `/app/user/<id>/change_password` with `user[password]` and `user[password_confirmation]` both
@@ -347,11 +347,13 @@ password.
 
 **UIRA-031 A user's credentials are tested only on a working server.** Given a server whose test
 succeeded, when an admin POSTs `email` and `password` by XHR, then the answer adds whether that user
-authenticated (`warning` if not) and, if so, shows the user's DN and attributes (invalid UTF-8 replaced
-by `�`); a server whose test failed never tries the user; an LDAP or connection error while
-authenticating is shown as danger with its message, no `500` and no user. *Today*: the attribute names
-and values are appended as HTML (escaped only for the JS string). *Intended* (maintainer, 2026-12-12,
-[#34](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/34)): they, and the DN, are inserted as text.
+authenticated (`warning` if not) and, if so, shows the user's DN and attributes exactly as LDAP returns
+them, as text (a DN `cn=O'Brien & <Co>,dc=example,dc=com` reads so; a value `<img src=x onerror=alert(1)>`
+shows literally; invalid UTF-8 replaced by `�`); a server whose test failed never tries the user; an
+LDAP or connection error while authenticating is shown as danger with its message, no `500` and no
+user. Fixed after 3.10.1 ([#34](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/34)):
+before it, the DN was shown with literal HTML entities (`cn=O&#39;Brien`). The attributes were never
+inserted as markup: ERB HTML-escaped them (the audit entry had read the template wrongly).
 
 ## Abilities
 

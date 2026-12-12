@@ -138,47 +138,32 @@ with the push tables from thecore_backend_commons 3.18.0's migrations and `dispa
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| UIRA-010 | security | proposed | |
-| UIRA-011 | security | proposed | |
-| UIRA-012 | other | proposed | |
-| UIRA-013 | host contract | proposed | existing, not id-named: `test/root_actions/active_job_monitor_test.rb` |
-| UIRA-014 | other | proposed | |
-| UIRA-015 | other | proposed | |
-| UIRA-016 | other | proposed | |
-| UIRA-017 | external integrations | proposed | |
-
-**Open questions**
-
-1. **UIRA-011, `general_computation` writes any model.** The probe confirms #26 at full size: an admin
-   posting `{verb: "upsert", model: "User", finders: {email: <own>}, fields: {admin: false, locale: "it"}}`
-   got `200 {"message":"User preference saved"}` and lost their own admin flag. #26 already settles the
-   intended behaviour (only `UserPreference`, `403` otherwise). (a) Same entry, `disputed: #26`, and the
-   probe added to #26. (b) Something else.
-2. **UIRA-012, an unknown verb answers `200 {"message":"No message"}`.** (a) Keep it. (b) `400` with
-   `{"message":"Unknown verb"}` (folded into #26). (c) Drop every verb but `upsert` and `load`, and
-   every HTTP method but GET and POST (also #26).
-3. **UIRA-015, the email filter treats `%` and `_` as wildcards** (`q=%` lists every active
-   subscriber). (a) Keep it: an admin tool, and "list everyone" is handy. (b) Escape them
-   (`sanitize_sql_like`), so `q` is a literal substring.
-4. **UIRA-017, an expired subscriber still gets the message when its id is posted.** The page only
-   offers active subscribers, but the POST sends to any id given (probe: the expired subscriber 3 got a
-   `PushMessage` and a `dispatch`). (a) Keep it. (b) Send only to active subscribers; the others are
-   ignored and not counted.
+| UIRA-010 | security | confirmed | |
+| UIRA-011 | security | disputed: [#26](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/26) | |
+| UIRA-012 | other | disputed: [#26](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/26) | |
+| UIRA-013 | host contract | confirmed | existing, not id-named: `test/root_actions/active_job_monitor_test.rb` |
+| UIRA-014 | other | confirmed | |
+| UIRA-015 | other | confirmed | |
+| UIRA-016 | other | confirmed | |
+| UIRA-017 | external integrations | disputed: [#28](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/28) | |
 
 **UIRA-010 Root actions need the ability.** Given a signed-in user with no admin flag and no role
 permission for the action, when they GET or POST `/app/general_computation` or
 `/app/push_notification_test` (or GET `/app/active_job_monitor`), then they are redirected (`302`) to
 the dashboard `/app/` and nothing runs. An admin (`can :manage, :all`, thecore_auth_commons) passes.
 
-**UIRA-011 `general_computation` upserts any model the request names.** Given an admin, when a JSON
+**UIRA-011 `general_computation` touches only UserPreference.** *Today*: given an admin, when a JSON
 POST names `model: "User"` with `finders: {email: "admin2@example.com"}` and
 `fields: {admin: false, locale: "it"}`, then that user is updated (`admin` false, `locale` `"it"`) and
 the answer is `200 {"message":"User preference saved"}`: the model is `params[:model].camelize.constantize`
-and the attributes pass `params.permit!`.
+and the attributes pass `params.permit!`. *Intended* (maintainer, 2026-12-12, [#26](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/26)): any model
+other than `UserPreference` is refused with `403` and nothing is read or written.
 
-**UIRA-012 Unknown verbs and HTML requests.** Given an admin, when a JSON request carries a `verb`
-other than `upsert` or `load`, then the answer is `200 {"message":"No message"}` and nothing is read
-or written; a non-JSON GET renders the empty "General Computation" page (`200`).
+**UIRA-012 Unknown verbs and HTML requests.** *Today*: given an admin, when a JSON request carries a
+`verb` other than `upsert` or `load`, then the answer is `200 {"message":"No message"}` and nothing is
+read or written; the action accepts GET, POST, PUT, PATCH and DELETE; a non-JSON GET renders the empty
+"General Computation" page (`200`). *Intended* (maintainer, 2026-12-12, [#26](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/26)): any other verb
+answers `400 {"message":"Unknown verb"}`, and only GET and POST are routed; the HTML GET is unchanged.
 
 **UIRA-013 The jobs monitor embeds the background-jobs dashboard.** Given thecore_background_jobs with
 `monitor_path`, when an admin opens `/app/active_job_monitor`, then the page embeds an iframe whose `src`
@@ -200,13 +185,15 @@ subscribers above, when `q` is `BOB`, then only the active subscriber of `bob@ex
 only spaces, then the page re-renders with `422` and `Title can't be blank`, and no message is stored
 or dispatched.
 
-**UIRA-017 Sending creates one message per selected subscriber.** Given an admin, when they POST
-`title: " Hi "`, `body: "b"`, `url: ""` and `subscriber_ids: [1, 3, 0, -1, "x", 999]`, then one
+**UIRA-017 Sending creates one message per selected active subscriber.** Given an admin, when they
+POST `title: " Hi "`, `body: "b"`, `url: ""` and `subscriber_ids: [1, 3, 0, -1, "x", 999]`, then one
 `PushMessage` (`title` `"Hi"`, `body` `"b"`, `url` and `icon` nil) is stored and dispatched through
-`ThecoreBackendCommons::PushNotificationService.dispatch` for each existing id (1 and 3, the latter
-expired), ids that are not positive integers or not found are ignored, and the answer redirects to
-`/app/push_notification_test` with `Sent test notification to 2 subscriber(s)`. With no id it says
-`0 subscriber(s)`.
+`ThecoreBackendCommons::PushNotificationService.dispatch` for each existing id, ids that are not positive
+integers or not found are ignored, and the answer redirects to `/app/push_notification_test` with
+`Sent test notification to N subscriber(s)`; with no id it says `0 subscriber(s)`. *Today*: an expired
+subscriber whose id is posted (3) is sent to and counted (`2 subscriber(s)`). *Intended* (maintainer,
+2026-12-12, [#28](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/28)): only active subscribers are sent to; expired ids are ignored and not counted
+(`1 subscriber(s)`).
 
 ## Optional integrations
 

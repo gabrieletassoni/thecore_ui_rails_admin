@@ -2,7 +2,7 @@
 
 - **ATOM**: thecore_ui_rails_admin, release line 3 (3.10.0)
 - **Last full audit**: none
-- **Seams**: [Settings RailsAdmin config](#settings-railsadmin-config) · [Wiring hub](#wiring-hub) · Per-model RailsAdmin concerns and default navigation (not drafted) · [Root actions](#root-actions) · [Member actions](#member-actions) · [Collection actions](#collection-actions) · [Abilities](#abilities) · [Export and bulk delete concerns](#export-and-bulk-delete-concerns) · [UserPreference model](#userpreference-model) · [SavedFilter model](#savedfilter-model) · Layouts and assets (not drafted)
+- **Seams**: [Settings RailsAdmin config](#settings-railsadmin-config) · [Wiring hub](#wiring-hub) · [Per-model RailsAdmin concerns and default navigation](#per-model-railsadmin-concerns-and-default-navigation) · [Root actions](#root-actions) · [Member actions](#member-actions) · [Collection actions](#collection-actions) · [Abilities](#abilities) · [Export and bulk delete concerns](#export-and-bulk-delete-concerns) · [UserPreference model](#userpreference-model) · [SavedFilter model](#savedfilter-model) · Layouts and assets (not drafted)
 
 The functional description of this ATOM and its test backlog (thecore ADR 0013). Entries are
 drafted and confirmed seam by seam with the `behaviour-inventory` skill (thecore-skills plugin);
@@ -451,6 +451,51 @@ reading the setting raises (e.g. no table yet). *Today*: without both it is `nil
 `ActiveStorage::VariantRecord`, `ActionMailbox::InboundEmail`, `UsedToken` and every Solid Queue and
 Solid Cable model (when those gems are loaded) are excluded, the other models stay listed; gravatars
 are off and `display_name` is the first label method (then `name`, `title`).
+
+## Per-model RailsAdmin concerns and default navigation
+
+The RailsAdmin configuration this gem injects onto models defined elsewhere, from
+`after_initialize.rb`: `ThecoreUiRailsAdmin<Model>Concern` in `config/initializers/concern_*.rb` for
+`User`, `Role`, `RoleUser`, `Permission`, `PermissionRole`, `Predicate`, `Target`, `Action`
+(thecore_auth_commons / thecore_backend_commons), `PushSubscriber`, `PushMessage`
+(thecore_backend_commons) and `ThecoreSettings::Setting` (Settings RailsAdmin config seam); and
+`ThecoreUiRailsAdminDefaultNavigationConcern` (`concern_default_navigation.rb`), registered in
+`ThecoreBackendCommons::DefaultModuleRegistry` so every model gets it (`docs/agents/default-navigation.md`).
+The User concern's associations and `locale_enum` (`Italiano`/`it`, `English`/`en`) are described with
+UIRA-005 and UIRA-019. Field lists are read from the code: the Dummy app's auth tables carry only their
+ids, so a probe of the visible fields says nothing about a host. Each concern file prints
+`<Model> Concern from ThecoreUiRailsAdmin` when loaded (internal).
+
+| id | risk | status | test |
+| --- | --- | --- | --- |
+| UIRA-041 | host contract | proposed | existing, not id-named: `test/thecore_ui_rails_admin_test.rb` |
+| UIRA-042 | security | proposed | |
+| UIRA-043 | other | proposed | |
+| UIRA-044 | security | proposed | |
+
+**UIRA-041 Every model gets a default menu group and icon.** Given a model with no RailsAdmin concern
+of its own, then it is listed under `Registries` (`admin.registries.label`) with the icon `fa fa-table`;
+a model with its own concern keeps its explicit `navigation_label`, `navigation_icon` and field-level
+config, which win over the default.
+
+**UIRA-042 The User form never exposes credentials or tracking.** Given the User model in RailsAdmin,
+then it is in the `Settings` group under `Role` with the icon `fa fa-user-circle`; `id`,
+`remember_created_at`, `sign_in_count`, the current/last sign-in times and IPs, `lock_version`,
+`role_users`, `saved_filters` and `user_preferences` are hidden; `auth_source` is read-only. On create,
+`password` and `password_confirmation` are required, the password help reads `Required. Length of
+<min>-<max>.` from `User.password_length`; on edit both are hidden (passwords change only through
+UIRA-027).
+
+**UIRA-043 Authorization models live in Settings, mostly hidden.** Given RailsAdmin, then `Role` is
+listed in `Settings` (icon `fas fa-users`) with fields `name` and `permissions` (the list adds
+`created_at`, `updated_at`; show has no `id`); `RoleUser`, `Permission`, `PermissionRole`, `Predicate`,
+`Target` and `Action` are in `Settings` but hidden from the menu, and `Permission`, `Predicate`,
+`Target`, `Action` hide `id`, `lock_version`, `updated_at` (`Permission` also `permission_roles` and
+`roles`).
+
+**UIRA-044 Push subscriptions hide their keys.** Given RailsAdmin, then `PushSubscriber` is listed under
+`Push Notifications` (icon `fa fa-bell`) with `p256dh`, `auth`, `created_at` and `updated_at` hidden;
+`PushMessage` sits under `PushSubscriber` (icon `fa fa-envelope`) with its timestamps hidden.
 
 ## Optional integrations
 

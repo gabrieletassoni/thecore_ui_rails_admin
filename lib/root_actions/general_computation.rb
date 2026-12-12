@@ -11,28 +11,26 @@ RailsAdmin::Config::Actions.add_action "general_computation", :base, :root do
     # Have a look at https://fontawesome.com/v5/search for available icons
     link_icon 'fas fa-file'
     # The controller which will be used to compute the action and the REST verbs it will respond to
-    http_methods [:get, :post, :put, :patch, :delete]
+    http_methods [:get, :post] # UIRA-012: only the export screen's load (GET) and upsert (POST)
     # Adding the controller which is needed to compute calls from the ui
     controller do
         proc do # This is needed because we need that this code is re-evaluated each time is called
             if request.format.json?
-                # PArams sent by the new call are:
-                # {
-                #     action: "upsert",
-                #     model: "UserPreference",
-                #     finders: {
-                #         user_id: currentUserId,
-                #         name: `export_${currentModelName}` 
-                #     },
-                #     fields: {
-                #         value: selectedFields
-                #     }
-                # }
-                # 
+                # The export screen (app/assets/javascripts/rails_admin/custom/ui.js.erb) sends
+                #   { verb: "upsert" | "load", model: "UserPreference",
+                #     finders: { user_id: <ignored>, name: "export_<ModelName>" },
+                #     fields: { value: [<checkbox ids>] } }   (upsert only)
+                # Only the signed-in user's own UserPreference (UIRA-008, UIRA-011, #26): the user_id the
+                # request names is ignored, and only `value` is written.
+                if params[:model].to_s.camelize != "UserPreference"
+                    render json: { message: "Forbidden" }.to_json, status: :forbidden
+                    next
+                end
+                preferences = UserPreference.where(user: current_user, name: params.dig(:finders, :name))
                 case params[:verb]
                 when "upsert"
-                    params.permit!
-                    result = params[:model].camelize.constantize.where(params[:finders]).first_or_initialize.update(params[:fields])
+                    value = params.fetch(:fields, {}).permit(value: [])[:value]
+                    result = preferences.first_or_initialize.update(value: value)
                     if result
                         status = 200
                         message = "User preference saved"
@@ -41,10 +39,12 @@ RailsAdmin::Config::Actions.add_action "general_computation", :base, :root do
                         message = "Error saving user preference: #{result.errors.full_messages.join(", ")}"
                     end
                 when "load"
-                    params.permit!
-                    result = params[:model].camelize.constantize.where(params[:finders]).first
+                    result = preferences.first
                     message = result
                     status = result.nil? ? 404 : 200
+                else
+                    render json: { message: "Unknown verb" }.to_json, status: :bad_request
+                    next
                 end
 
                 # This is the code that is executed when the action is called

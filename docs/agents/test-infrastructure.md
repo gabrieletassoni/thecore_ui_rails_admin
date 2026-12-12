@@ -28,7 +28,7 @@ therefore exist; that's why `test/support/rails_admin_request_tables.rb` creates
 `thecore_settings` (queried by `RailsAdmin::Config.main_app_name` on every rendered layout), and
 the Action Text / Active Storage tables (any destroy deletes the record's `rich_content`, which
 thecore_backend_commons gives every model). A non-admin reaches RailsAdmin only through a role's
-permissions: `test/collection_actions/load_filters_test.rb` stubs `Ability.new` with a full-access
+permissions: `test/support/load_filters_requests.rb` stubs `Ability.new` with a full-access
 ability instead of building the permission tables.
 
 **Its boot had never previously completed against a

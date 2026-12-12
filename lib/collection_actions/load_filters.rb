@@ -16,13 +16,17 @@ RailsAdmin::Config::Actions.add_action "load_filters", :base, :collection do
             model_filters = SavedFilter.where(abstract_model_name: @abstract_model.model_name)
             # Only a DELETE deletes, and only a filter of this model the user may delete: any other id
             # answers 404, like an unknown one (UIRA-026, UIRA-054).
+            deletable = model_filters.deletable_by(current_user)
             if request.delete? && params[:id_to_delete]
-                model_filters.deletable_by(current_user).find(params[:id_to_delete]).destroy
-                flash.now[:success] = "Filter deleted!"
+                deletable.find(params[:id_to_delete]).destroy
+                # 303 back to the list: Turbo, which takes over rails-ujs' DELETE, needs a redirect.
+                flash[:success] = "Filter deleted!"
+                redirect_to load_filters_path(model_name: @abstract_model.to_param), status: :see_other
+                next
             end
             @saved_filters = model_filters.visible_to(current_user)
             # The delete link shows only on these (UIRA-054).
-            @deletable_filter_ids = model_filters.deletable_by(current_user).ids
+            @deletable_filter_ids = deletable.ids
         end
     end
 end

@@ -269,7 +269,10 @@ and `load_filters` (`lib/collection_actions/load_filters.rb`, GET/DELETE, view
 `load_filters.html.erb`). Both are shown when `authorized?`; a user without the ability is
 redirected like any root action (UIRA-010; probe: a non-admin got `302` on `load_filters`). No caller
 outside this ATOM (see SavedFilter model). Which filters are listed and deletable is UIRA-053 and UIRA-054
-(each user's own plus the shared ones).
+(each user's own plus the shared ones), always within the current model (UIRA-025, UIRA-026). The
+delete link is `data-method="delete"`: RailsAdmin 3.3's layout loads and starts rails-ujs (Sprockets
+`require 'rails-ujs'`; importmap/webpack `Rails.start()`), whose DELETE Turbo then submits (read from
+the gem sources; the tests render the inner content layout).
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
@@ -277,8 +280,8 @@ outside this ATOM (see SavedFilter model). Which filters are listed and deletabl
 | UIRA-022 | other | confirmed | `test/collection_actions/save_filters_test.rb` |
 | UIRA-023 | security | confirmed | `test/collection_actions/save_filters_test.rb` |
 | UIRA-024 | data integrity | confirmed | existing, not id-named: `test/collection_actions/save_filters_test.rb` |
-| UIRA-025 | other | confirmed | `test/collection_actions/load_filters_test.rb` |
-| UIRA-026 | data integrity | confirmed | `test/collection_actions/load_filters_test.rb` |
+| UIRA-025 | other | confirmed | `test/collection_actions/load_filters_model_test.rb` |
+| UIRA-026 | data integrity | confirmed | `test/collection_actions/load_filters_model_test.rb` |
 | UIRA-053 | security | confirmed | `test/collection_actions/load_filters_test.rb` |
 | UIRA-054 | security | confirmed | `test/collection_actions/load_filters_test.rb` |
 
@@ -309,24 +312,25 @@ owner (UIRA-019), and the admin is redirected to `/app/user` with `Filter saved!
 `filter_name` stores nothing and goes back to the Referer with `Validation Error: Name can't be
 blank`; the same name again stores a second filter.
 
-**UIRA-025 The load page links the model's saved filters.** Given filters saved on `user` that an
-admin may see (UIRA-053), when they open `/app/user/load_filters`, then they are listed by name, each
-with a link to `/app/user?<query_string>` and, where the admin may delete it (UIRA-054), a delete link
-`/app/user/load_filters?id_to_delete=<id>`. A namespaced model works the same: a filter saved on
-`thecore_settings~setting` (stored as `ThecoreSettings::Setting`) is listed on
-`/app/thecore_settings~setting/load_filters` and links to `/app/thecore_settings~setting?<query_string>`.
-Fixed after 3.10.1 ([#32](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/32)):
-before it, a namespaced model's list was always empty (lookup by `params[:model_name].classify`) and
-its link would have pointed at `thecore_settings/setting`.
+**UIRA-025 The load page links the model's saved filters.** Given admin ann's `Mine` and the shared
+`Shared` on `user` (query `f[admin][1][v]=true`, UIRA-053), when ann opens `/app/user/load_filters`,
+then each is listed by name with a link to `/app/user?f[admin][1][v]=true` and a delete link
+`/app/user/load_filters?id_to_delete=<id>` (only where ann may delete it, UIRA-054). A namespaced
+model works the same: ann's `Main` saved on `thecore_settings~setting` (stored as
+`ThecoreSettings::Setting`) is listed on `/app/thecore_settings~setting/load_filters` and links to
+`/app/thecore_settings~setting?f[admin][1][v]=true`. Fixed after 3.10.1
+([#32](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/32)): before it, a namespaced
+model's list was always empty (lookup by `params[:model_name].classify`) and its link would have
+pointed at `thecore_settings/setting`.
 
 **UIRA-026 Only a DELETE deletes, and only within the current model.** Given a filter the user may
 delete (UIRA-054), when `load_filters` gets `DELETE ...?id_to_delete=<id>` on that filter's model,
-then the filter is destroyed, `Filter deleted!` is shown and the page lists the remaining filters. A
-GET with `id_to_delete` deletes nothing and just lists; a DELETE of a filter of another model (`Role`'s
-from `/app/user/load_filters`) answers `404` and deletes nothing. The delete link sends the DELETE
-through rails-ujs (`data-method="delete"`), which RailsAdmin 3's layout loads and starts. Fixed after
-3.10.1 ([#32](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/32)): before it, any
-request with `id_to_delete`, a plain GET included, destroyed that filter whatever its model.
+then the filter is destroyed and the answer is `303` to that model's load page, which shows `Filter
+deleted!` and the remaining filters. A GET with `id_to_delete` deletes nothing and just lists; a
+DELETE of a filter of another model (`Role`'s from `/app/user/load_filters`) answers `404` and deletes
+nothing. Fixed after 3.10.1 ([#32](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/32)):
+before it, any request with `id_to_delete`, a plain GET included, destroyed that filter whatever its
+model, and the DELETE answered `200`, which Turbo refuses after a form submission.
 
 **UIRA-053 The load page lists the user's own filters and the shared ones.** Given admin ann's
 `Mine`, bob's `Bob's` and an ownerless `Shared` (saved before owners existed, UIRA-019), all on
@@ -336,8 +340,8 @@ before it, every user who may open `load_filters` saw every filter of the model.
 
 **UIRA-054 A user deletes only their own filters, an admin also the shared ones.** Given the filters
 above and bob, a user who is not an admin but whose role grants the filter actions, when
-`load_filters` gets `DELETE ...?id_to_delete=<id>`, then bob deletes `Bob's` (`Filter deleted!`, the
-page lists `Shared`) and ann deletes `Shared`; any other id, `Bob's` for ann, `Shared` for bob or an
+`load_filters` gets `DELETE ...?id_to_delete=<id>`, then bob deletes `Bob's` (redirected to the load page:
+`Filter deleted!`, `Shared` listed, UIRA-026) and ann deletes `Shared`; any other id, `Bob's` for ann, `Shared` for bob or an
 unknown id, answers `404` and deletes nothing. The delete link shows only on the filters the user may
 delete: ann sees it on `Mine` and `Shared`, bob only on `Bob's`. Fixed after 3.10.1
 ([#30](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/30)): before it, any user who

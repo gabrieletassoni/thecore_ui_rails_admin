@@ -2,7 +2,7 @@
 
 - **ATOM**: thecore_ui_rails_admin, release line 3 (3.10.0)
 - **Last full audit**: none
-- **Seams**: [Settings RailsAdmin config](#settings-railsadmin-config) · Wiring hub (`after_initialize.rb`: parent controller, auth, excluded models) (not drafted) · Per-model RailsAdmin concerns and default navigation (not drafted) · [Root actions](#root-actions) · [Member actions](#member-actions) · [Collection actions](#collection-actions) · Abilities (not drafted) · Export and bulk delete concerns (not drafted) · [UserPreference model](#userpreference-model) · [SavedFilter model](#savedfilter-model) · Layouts and assets (not drafted)
+- **Seams**: [Settings RailsAdmin config](#settings-railsadmin-config) · Wiring hub (`after_initialize.rb`: parent controller, auth, excluded models) (not drafted) · Per-model RailsAdmin concerns and default navigation (not drafted) · [Root actions](#root-actions) · [Member actions](#member-actions) · [Collection actions](#collection-actions) · [Abilities](#abilities) · [Export and bulk delete concerns](#export-and-bulk-delete-concerns) · [UserPreference model](#userpreference-model) · [SavedFilter model](#savedfilter-model) · Layouts and assets (not drafted)
 
 The functional description of this ATOM and its test backlog (thecore ADR 0013). Entries are
 drafted and confirmed seam by seam with the `behaviour-inventory` skill (thecore-skills plugin);
@@ -348,6 +348,60 @@ authenticating is shown as danger with its message, no `500` and no user. *Today
 and values are appended as HTML (escaped only for the JS string). *Intended* (maintainer, 2026-12-12,
 [#34](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/34)): they, and the DN, are inserted as text.
 
+## Abilities
+
+`Abilities::ThecoreUiRailsAdmin` (`config/initializers/abilities.rb`), merged by thecore_auth_commons'
+`ThecoreAuthCommonsCanCanCanConcern#initialize`: `Abilities::ThecoreAuthCommons` first (admins get
+`can :manage, :all`, minus `create Action` and destroying themselves), then every other
+`Abilities::*` class in `Abilities.constants(false)` order (in the Dummy app: ThecoreBackgroundJobs,
+ThecoreUiRailsAdmin, ThecoreUiCommons, ThecoreBackendCommons), then the user's database role
+`Permission`s, in id order; CanCanCan rules are "last wins". Its empty `if user.admin?` branch is
+internal. No guard; `ThecoreSettings::Setting` and `Action` are in the closure. Probed 2026-12-12 with
+`Ability.new(user)` in the Dummy app (no role permissions there: the database override is read from the
+code).
+
+| id | risk | status | test |
+| --- | --- | --- | --- |
+| UIRA-032 | security | proposed | |
+| UIRA-033 | security | proposed | |
+
+**Open questions**
+
+1. **UIRA-033, role permissions come last.** A database `Permission` such as `can manage all` on a
+   role is applied after this gem's `cannot`s, so it re-allows creating, showing and destroying
+   Settings and editing Actions for that role's users. (a) Keep it: role permissions are the explicit,
+   site-specific override. (b) Make this gem's `cannot`s final (applied after the database
+   permissions).
+
+**UIRA-032 Everyone signed in reaches RailsAdmin and its dashboard.** Given any user, admin or not
+(even `nil`), when the ability is built, then `can?(:access, :rails_admin)` and
+`can?(:read, :dashboard)` are true; a non-admin with no role permission can do nothing else (no
+`index` on `User`, `ThecoreSettings::Setting` or `Action`).
+
+**UIRA-033 Settings and Actions are list-and-edit only, even for admins.** Given an admin, when the
+ability is built, then on `ThecoreSettings::Setting` `index` and `edit` are allowed and `create`,
+`destroy` and `show` are not; on `Action` `index` is allowed and `edit`, `update`, `show`, `destroy`
+and `create` are not. A role `Permission` in the database is applied after these rules and can
+override them.
+
+## Export and bulk delete concerns
+
+`ExportConcern` and `BulkDeleteConcern` (`config/initializers/concern_export.rb`,
+`concern_bulk_delete.rb`), included into RailsAdmin's `Export` and `BulkDelete` actions by
+`after_initialize.rb`. Each prints `Export Concern from ThecoreUiRailsAdmin` /
+`BulkDelete Concern from ThecoreUiRailsAdmin` to stdout when loaded (internal). The export screen's
+default-fields buttons are UserPreference entries (UIRA-008, UIRA-009). Read from the code only: in the
+Dummy app a model list page fails on missing tables (thecore_backend_commons' hooks) and redirects.
+
+| id | risk | status | test |
+| --- | --- | --- | --- |
+| UIRA-034 | other | proposed | |
+
+**UIRA-034 Export and bulk delete appear only on a non-empty list.** Given a model list
+(`index`), when it renders, then the Export and bulk Delete buttons are shown only if the user is
+authorized for them and the current page has records; on any other page they keep RailsAdmin's own
+visibility. Export also works on the selected rows (`bulkable? true`).
+
 ## Optional integrations
 
 Every guard on a constant outside the gemspec's dependency closure, classified at the ATOM test
@@ -361,7 +415,7 @@ myprint-default, mytask-default, mytrack-default, mywarehouse-bancolini/-default
 | `config/initializers/after_initialize.rb` `UsedToken rescue puts ...` (model_driven_api, not a dependency) | Wiring hub | D | the constant probe is deleted: `"UsedToken"` is excluded from RailsAdmin by name, which RailsAdmin accepts and which is harmless when model_driven_api is absent (`test/used_token_hidden_test.rb`) |
 | `ApplicationController`, `User`, `Ability`, `ApplicationCable::Connection` (unguarded, used in `after_initialize.rb` and the engines it builds on) | Wiring hub | C | host contract: the host's classes; the Dummy app's `test/dummy/app/models` and `app/channels` stand in for them |
 
-The UserPreference model, Root actions, SavedFilter model, Collection actions and Member actions seams have no guard (`ThecoreBackendCommons.smart_merge` is in the closure).
+The UserPreference model, Root actions, SavedFilter model, Collection actions, Member actions, Abilities and Export and bulk delete concerns seams have no guard (`ThecoreBackendCommons.smart_merge` is in the closure).
 
 Not integrations: `defined?(ThecoreBackgroundJobs)` in `ThecoreUiRailsAdmin.jobs_monitor_path`
 (thecore_background_jobs is in the closure, via thecore_backend_commons; the `respond_to?(:monitor_path)`

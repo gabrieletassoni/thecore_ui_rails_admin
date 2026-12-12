@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'rails_admin_request_tables'
+require_relative 'test_users'
 
 Dir[File.expand_path('../../db/migrate/*user_preferences*.rb', __dir__)].each { |file| require file }
 
@@ -11,6 +12,7 @@ module GeneralComputationRequests
 
   included do
     include Devise::Test::IntegrationHelpers
+    include TestUsers
 
     setup do
       ActiveRecord::Migration.suppress_messages do
@@ -26,10 +28,6 @@ module GeneralComputationRequests
 
   ACCEPT_JSON = { 'Accept' => 'application/json' }.freeze
   JSON_HEADERS = ACCEPT_JSON.merge('Content-Type' => 'application/json').freeze
-
-  def create_user(email, admin: false)
-    User.create!(email: email, password: 'Sup3r$ecret', password_confirmation: 'Sup3r$ecret', admin: admin)
-  end
 
   # A JSON POST, as the export screen's Save Selected Fields as Default sends it.
   def post_json(verb, finders, fields = {}, model: 'UserPreference')

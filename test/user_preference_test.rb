@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'test_helper'
+require_relative 'support/test_users'
 require_relative 'support/rails_admin_request_tables'
 
 # UserPreference model seam (docs/BEHAVIOUR_INVENTORY.md). The Dummy app has no user_preferences
@@ -9,15 +10,13 @@ require_relative 'support/rails_admin_request_tables'
 Dir[File.expand_path('../db/migrate/*user_preferences*.rb', __dir__)].each { |file| require file }
 
 class UserPreferenceTest < ActiveSupport::TestCase
+  include TestUsers
+
   setup do
     ActiveRecord::Migration.suppress_messages { CreateUserPreferences.new.migrate(:up) }
     UserPreference.reset_column_information
     @ann = create_user('ann@example.com')
     @bob = create_user('bob@example.com')
-  end
-
-  def create_user(email)
-    User.create!(email: email, password: 'Sup3r$ecret', password_confirmation: 'Sup3r$ecret')
   end
 
   def run_unique_index_migration

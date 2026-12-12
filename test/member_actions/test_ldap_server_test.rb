@@ -88,4 +88,41 @@ class TestLdapServerActionTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, '$("#ldap-user-details").addClass("visually-hidden");'
   end
+
+  # An LDAP entry as net-ldap returns it: a DN and attribute names with lists of values.
+  LdapEntry = Struct.new(:dn, :attributes) do
+    def each_attribute(&) = attributes.each(&)
+  end
+
+  # The XHR answer for +entry+ authenticating on a server whose own test succeeded.
+  def ldap_user_answer(entry)
+    authenticator = Object.new
+    authenticator.define_singleton_method(:auth_on_single_server) { |_server| entry }
+    Ldap::Authenticator.stub(:new, authenticator) do
+      Net::LDAP.stub(:new, FakeLdap.new(bind: true)) do
+        post server_test_path, params: { email: "someone@example.com", password: "whatever" }, xhr: true
+      end
+    end
+    assert_response :success
+    response.body
+  end
+
+  # The user data the answer's script shows, as the JSON it carries.
+  def shown_user(body)
+    JSON.parse(body[/var ldapUser = (\{.*\});$/, 1] || flunk("no user data in the answer"))
+  end
+
+  test "UIRA-031 the user's DN and attributes are shown exactly as LDAP returns them" do
+    entry = LdapEntry.new("cn=O'Brien & <Co>,dc=example,dc=com",
+                          { mail: ["ob@example.com"], description: ["<img src=x onerror=alert(1)>", "b"] })
+
+    body = ldap_user_answer(entry)
+
+    assert_equal({ "dn" => "cn=O'Brien & <Co>,dc=example,dc=com",
+                   "attributes" => { "mail" => ["ob@example.com"],
+                                     "description" => ["<img src=x onerror=alert(1)>", "b"] } }, shown_user(body))
+    assert_not_includes body, "<img"
+    assert_not_includes body, "<Co>"
+    assert_includes body, '$("#ldap-user-details").removeClass("visually-hidden");'
+  end
 end

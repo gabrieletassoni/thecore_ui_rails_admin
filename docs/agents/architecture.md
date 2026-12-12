@@ -92,11 +92,12 @@ models that need real field-level configuration (see ADR 0001 in the host app's
 Registered via `RailsAdmin::Config::Actions.add_action "<name>", :base, :root`, each with its own
 `controller do proc do ... end end` block (re-evaluated on every request):
 
-- **`general_computation.rb`** — a generic JSON endpoint (`upsert`/`load` verbs against
-  `UserPreference`-style models) used by frontend widgets to persist arbitrary
-  per-user/per-model preferences (e.g. saved export field selections), broadcasting the result
-  over `ActionCable` on the `"messages"` channel/topic `:general_computation`. Hidden from the
-  sidebar/navigation (`show_in_sidebar false`).
+- **`general_computation.rb`** — the export screen's JSON backend for its default fields
+  (`ui.js.erb`): `upsert` (POST) and `load` (GET) of the signed-in user's own `UserPreference`
+  named `export_<ModelName>`, writing only `value`; any other model answers `403`, an unknown verb
+  `400`, other HTTP methods are not routed (UIRA-008, UIRA-011, UIRA-012, #26). The result is
+  broadcast over `ActionCable` on the `"messages"` channel, topic `:general_computation`. Hidden
+  from the sidebar/navigation (`show_in_sidebar false`).
 - **`active_job_monitor.rb`** — "Jobs": embeds the background jobs monitor in an iframe, at `ThecoreUiRailsAdmin.jobs_monitor_path` (= `ThecoreBackgroundJobs.monitor_path`, Mission Control at `/jobs`, thecore_background_jobs >= 3.1.0; with an older thecore_background_jobs lacking that method, `RAILS_RELATIVE_URL_ROOT` + `/jobs`). No hard dependency on thecore_background_jobs 3.1.
 - **`push_notification_test.rb`** — lets an admin pick one or more active `PushSubscriber`
   records (filterable by email, with a `LARGE_SUBSCRIBER_THRESHOLD = 10` UX cutoff between an

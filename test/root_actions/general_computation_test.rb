@@ -11,7 +11,8 @@ Dir[File.expand_path('../../db/migrate/*user_preferences*.rb', __dir__)].each { 
 class GeneralComputationActionTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
 
-  JSON_HEADERS = { 'Accept' => 'application/json', 'Content-Type' => 'application/json' }.freeze
+  ACCEPT_JSON = { 'Accept' => 'application/json' }.freeze
+  JSON_HEADERS = ACCEPT_JSON.merge('Content-Type' => 'application/json').freeze
 
   setup do
     ActiveRecord::Migration.suppress_messages do
@@ -28,16 +29,22 @@ class GeneralComputationActionTest < ActionDispatch::IntegrationTest
     User.create!(email: email, password: 'Sup3r$ecret', password_confirmation: 'Sup3r$ecret', admin: admin)
   end
 
-  def post_upsert(finders, fields)
+  # A JSON POST, as the export screen's Save Selected Fields as Default sends it.
+  def post_json(verb, finders, fields = {}, model: 'UserPreference')
     post rails_admin.general_computation_path,
-         params: { verb: 'upsert', model: 'UserPreference', finders: finders, fields: fields }.to_json,
+         params: { verb: verb, model: model, finders: finders, fields: fields }.to_json,
          headers: JSON_HEADERS
   end
 
-  def get_load(finders)
+  def post_upsert(finders, fields, model: 'UserPreference')
+    post_json('upsert', finders, fields, model: model)
+  end
+
+  # A GET with query-string params, as the export screen's preload sends it.
+  def get_load(finders, model: 'UserPreference')
     get rails_admin.general_computation_path,
-        params: { verb: 'load', model: 'UserPreference', finders: finders },
-        headers: { 'Accept' => 'application/json' }
+        params: { verb: 'load', model: model, finders: finders },
+        headers: ACCEPT_JSON
   end
 
   def values_of(user)
@@ -66,7 +73,7 @@ class GeneralComputationActionTest < ActionDispatch::IntegrationTest
     UserPreference.create!(user: @bob, name: 'export_User', value: ['schema_admin'])
     UserPreference.create!(user: @ann, name: 'export_User', value: ['schema_email'])
 
-    get_load(user_id: @bob.id, name: 'export_User')
+    get_load({ user_id: @bob.id, name: 'export_User' })
 
     assert_response :ok
     assert_equal ['schema_email'], response.parsed_body.dig('message', 'value')
@@ -75,17 +82,14 @@ class GeneralComputationActionTest < ActionDispatch::IntegrationTest
   test 'UIRA-008 load answers 404 when the signed-in user has no such preference' do
     UserPreference.create!(user: @bob, name: 'export_User', value: ['schema_admin'])
 
-    get_load(user_id: @bob.id, name: 'export_User')
+    get_load({ user_id: @bob.id, name: 'export_User' })
 
     assert_response :not_found
     assert_equal({ 'message' => 'No message' }, response.parsed_body)
   end
 
   test 'UIRA-011 an upsert on another model is refused with 403 and changes nothing' do
-    post rails_admin.general_computation_path,
-         params: { verb: 'upsert', model: 'User', finders: { email: 'ann@example.com' },
-                   fields: { admin: false, locale: 'it' } }.to_json,
-         headers: JSON_HEADERS
+    post_upsert({ email: 'ann@example.com' }, { admin: false, locale: 'it' }, model: 'User')
 
     assert_response :forbidden
     assert_equal({ 'message' => 'Forbidden' }, response.parsed_body)
@@ -96,21 +100,20 @@ class GeneralComputationActionTest < ActionDispatch::IntegrationTest
   end
 
   test 'UIRA-011 a load on another model is refused with 403' do
-    get rails_admin.general_computation_path,
-        params: { verb: 'load', model: 'User', finders: { email: 'bob@example.com' } },
-        headers: { 'Accept' => 'application/json' }
+    get_load({ email: 'bob@example.com' }, model: 'User')
 
     assert_response :forbidden
     assert_equal({ 'message' => 'Forbidden' }, response.parsed_body)
   end
 
   test 'UIRA-012 an unknown verb is refused with 400 and changes nothing' do
-    post rails_admin.general_computation_path,
-         params: { verb: 'destroy', model: 'UserPreference', finders: { name: 'export_User' } }.to_json,
-         headers: JSON_HEADERS
+    UserPreference.create!(user: @ann, name: 'export_User', value: ['schema_email'])
+
+    post_json('destroy', { name: 'export_User' }, { value: ['schema_name'] })
 
     assert_response :bad_request
     assert_equal({ 'message' => 'Unknown verb' }, response.parsed_body)
+    assert_equal [['schema_email']], values_of(@ann)
   end
 
   test 'UIRA-012 only GET and POST reach the action' do

@@ -2,7 +2,7 @@
 
 - **ATOM**: thecore_ui_rails_admin, release line 3 (3.10.0)
 - **Last full audit**: none
-- **Seams**: [Settings RailsAdmin config](#settings-railsadmin-config) · Wiring hub (`after_initialize.rb`: parent controller, auth, excluded models) (not drafted) · Per-model RailsAdmin concerns and default navigation (not drafted) · [Root actions](#root-actions) · [Member actions](#member-actions) · [Collection actions](#collection-actions) · [Abilities](#abilities) · [Export and bulk delete concerns](#export-and-bulk-delete-concerns) · [UserPreference model](#userpreference-model) · [SavedFilter model](#savedfilter-model) · Layouts and assets (not drafted)
+- **Seams**: [Settings RailsAdmin config](#settings-railsadmin-config) · [Wiring hub](#wiring-hub) · Per-model RailsAdmin concerns and default navigation (not drafted) · [Root actions](#root-actions) · [Member actions](#member-actions) · [Collection actions](#collection-actions) · [Abilities](#abilities) · [Export and bulk delete concerns](#export-and-bulk-delete-concerns) · [UserPreference model](#userpreference-model) · [SavedFilter model](#savedfilter-model) · Layouts and assets (not drafted)
 
 The functional description of this ATOM and its test backlog (thecore ADR 0013). Entries are
 drafted and confirmed seam by seam with the `behaviour-inventory` skill (thecore-skills plugin);
@@ -395,6 +395,69 @@ Dummy app a model list page fails on missing tables (thecore_backend_commons' ho
 (`index`), when it renders, then the Export and bulk Delete buttons are shown only if the user is
 authorized for them and the current page has records; on any other page they keep RailsAdmin's own
 visibility. Export also works on the selected rows (`bulkable? true`).
+
+## Wiring hub
+
+`config/initializers/after_initialize.rb` (runs in `config.after_initialize`, prints
+`ThecoreUiRailsAdmin after_initialize`): sets `RailsAdminAbstractController`
+(`lib/rails_admin_abstract_controller.rb`: locale from `current_user.locale`, database and validation
+errors turned into a flash and a redirect back) as RailsAdmin's parent controller; includes
+`ConcernRAApplicationController` (`config/initializers/concern_r_a_application_controller.rb`,
+`after_sign_in_path_for`) into the host's `ApplicationController` and RailsAdmin's; rescues
+`CanCan::AccessDenied`; authenticates with Warden scope `:user` and authorizes with CanCanCan; sets the
+app name, no gravatar, `display_name` first among label methods, and the excluded models; includes the
+Export/BulkDelete concerns and the per-model concerns (their seams); calls
+`RailsAdmin::Config::Actions.all` before requiring this gem's actions. Host contract (ADR 0014 kind C,
+see Optional integrations): `ApplicationController`, `User` (with `locale`), `Ability`. Probed
+2026-12-12 in the Dummy app on PostgreSQL, signing in through Devise's `/users/sign_in`.
+
+| id | risk | status | test |
+| --- | --- | --- | --- |
+| UIRA-035 | security | proposed | |
+| UIRA-036 | security | proposed | existing, not id-named: `test/access_denied_test.rb` |
+| UIRA-037 | security | proposed | existing, not id-named: `test/csrf_test.rb` |
+| UIRA-038 | host contract | proposed | |
+| UIRA-039 | host contract | proposed | |
+| UIRA-040 | other | proposed | existing, not id-named: `test/solid_models_hidden_test.rb`, `test/used_token_hidden_test.rb` |
+
+**Open questions**
+
+1. **UIRA-038, only admins go back to the page they asked for.** The check is `can?(resource, :all)`
+   (arguments swapped: "may the user-object action be done on :all"), true only with `manage all`. A
+   role user who opened `/app/task` before signing in lands on the dashboard instead. (a) Go back to the
+   stored page for every user (RailsAdmin still denies what they may not open, UIRA-036). (b) Keep it.
+2. **UIRA-039, no name configured shows a blank app name.** With no `main.app_name` setting and no
+   `APP_NAME`, the name is `nil`; `Thecore` is used only when reading the setting raises. (a) Fall back
+   to `Thecore` in that case too. (b) Keep it blank.
+
+**UIRA-035 Every RailsAdmin page needs a signed-in user.** Given no session, when any RailsAdmin page
+is requested (`/app/`, `/app/user`), then the answer redirects (`302`) to `/users/sign_in` and the page
+is remembered for after sign-in.
+
+**UIRA-036 A forbidden action goes back with the denial message.** Given a signed-in user without the
+ability, when they open a forbidden action from a page, then they are redirected back to that page,
+or to the dashboard when there is no Referer, with `You are not authorized to access this page.`
+
+**UIRA-037 Writes need the CSRF token.** Given a signed-in admin, when a RailsAdmin POST arrives
+without the authenticity token, then it is refused with `422`.
+
+**UIRA-038 Where a user lands after signing in.** Given a user signing in, then the locale becomes the
+user's `locale` (or the default), and they are redirected to: the page they asked for before signing
+in, if the user has `manage all` (probe: admin → `/app/user`; a non-admin → `/app/`); otherwise the root
+action named by the setting `main.after_sign_in_redirect_to_root_action` if they can read it (probe:
+`active_job_monitor` → `/app/active_job_monitor`); otherwise the first root action they can read (the
+dashboard, `/app/`). With no readable root action they are signed out and sent to `/` with
+`Your user is not authorized to access any page.` A doubled `RAILS_RELATIVE_URL_ROOT` prefix is collapsed.
+
+**UIRA-039 The app name shown in RailsAdmin.** Given the setting `main.app_name` with `raw` `SetApp`,
+then RailsAdmin's main app name is `SetApp`; without it, `ENV["APP_NAME"]` (`EnvApp`); without both,
+`nil` (blank); `Thecore` if reading the setting raises (e.g. no table yet).
+
+**UIRA-040 RailsAdmin hides framework models.** Given the RailsAdmin config, then `ActionText::RichText`,
+`ActionText::EncryptedRichText`, `ActiveStorage::Blob`, `ActiveStorage::Attachment`,
+`ActiveStorage::VariantRecord`, `ActionMailbox::InboundEmail`, `UsedToken` and every Solid Queue and
+Solid Cable model (when those gems are loaded) are excluded, the other models stay listed; gravatars
+are off and `display_name` is the first label method (then `name`, `title`).
 
 ## Optional integrations
 

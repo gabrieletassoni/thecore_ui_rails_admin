@@ -11,6 +11,7 @@ class AbilitiesTest < ActiveSupport::TestCase
 
   SETTING_ALLOWED = %i[index edit].freeze
   SETTING_DENIED = %i[create destroy show].freeze
+  ACTION_ALLOWED = %i[index].freeze
   ACTION_DENIED = %i[edit update show destroy create].freeze
 
   test 'UIRA-033 an admin lists and edits Settings and lists Actions, nothing more' do
@@ -24,7 +25,6 @@ class AbilitiesTest < ActiveSupport::TestCase
     ability = Ability.new(user)
 
     assert_list_and_edit_only ability
-    assert ability.can?(:access, :rails_admin)
     assert ability.can?(:destroy, User)
   end
 
@@ -33,7 +33,8 @@ class AbilitiesTest < ActiveSupport::TestCase
   def assert_list_and_edit_only(ability)
     SETTING_ALLOWED.each { |action| assert ability.can?(action, ThecoreSettings::Setting), "#{action} Setting" }
     SETTING_DENIED.each { |action| assert ability.cannot?(action, ThecoreSettings::Setting), "#{action} Setting" }
-    assert ability.can?(:index, Action), 'index Action'
+    ACTION_ALLOWED.each { |action| assert ability.can?(action, Action), "#{action} Action" }
+    assert ability.can?(:access, :rails_admin)
     ACTION_DENIED.each { |action| assert ability.cannot?(action, Action), "#{action} Action" }
   end
 

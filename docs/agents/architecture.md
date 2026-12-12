@@ -169,8 +169,11 @@ outside the admin UI, not edited freely through it.
 ## Migrations (`config/initializers/add_to_db_migrations.rb`)
 
 Appends `db/migrate` to `Rails.application.config.paths['db/migrate']` so the host app picks up
-this engine's migrations (currently: `SavedFilter`/`UserPreference` tables backing the
-save/load-filters collection actions).
+this engine's migrations: the `saved_filters` table (save/load-filters collection actions) and the
+`user_preferences` table (the export screen's default fields), with a unique index on
+`[user_id, name]` that deletes existing duplicates first, keeping the latest (UIRA-002, #25).
+`test/user_preference_test.rb` builds `user_preferences` with these migrations inside each test's
+transaction, since the Dummy app has no such table.
 
 ## Locales
 

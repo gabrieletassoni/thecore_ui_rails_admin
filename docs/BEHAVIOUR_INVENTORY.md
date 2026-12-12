@@ -302,32 +302,18 @@ shown on `User` rows, view `change_password.html.erb`) and `test_ldap_server` (G
 `config/initializers/after_initialize.rb`; and `import_users_from_ldap` (GET, `LdapServer` rows,
 enqueues `BackgroundLdapImportJob`, flashes `✅ Avviato l'import in background degli utenti da <host>`),
 whose `require` is commented out ("a bit risky to have it in the UI"): it is not registered, so its file,
-view and assets ship unused. Authorization is RailsAdmin's per action and object (admins pass, UIRA-010).
+view and assets ship unused, and are to be deleted with no entry ([#35](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/35), maintainer 2026-12-12). Authorization is RailsAdmin's per action and object (admins pass, UIRA-010).
 `LdapServer#test_connection` and `Ldap::Authenticator#auth_on_single_server` come from
 thecore_auth_commons (in the closure, >= 3.6.5). No caller outside this ATOM. Probed 2026-12-12 in the
 Dummy app on PostgreSQL (password length 6..128 there; the host's Devise config decides it).
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| UIRA-027 | security | proposed | existing, not id-named: `test/member_actions/change_password_test.rb` |
-| UIRA-028 | security | proposed | existing, not id-named: `test/member_actions/change_password_test.rb` |
-| UIRA-029 | other | proposed | |
-| UIRA-030 | external integrations | proposed | existing, not id-named: `test/member_actions/test_ldap_server_test.rb` |
-| UIRA-031 | external integrations | proposed | existing, not id-named: `test/member_actions/test_ldap_server_test.rb` |
-
-**Open questions**
-
-1. **UIRA-029, changing your own password signs you out.** Devise rotates the session on a password
-   change, so an admin who sets their own password is sent to `/users/sign_in` on the next click.
-   (a) Keep it (signing in again with the new password is a fine check). (b) Keep them signed in
-   (`bypass_sign_in` when the object is the current user).
-2. **UIRA-029, a PATCH without `user` answers `500`.** (a) Answer like a failed validation (`406`, the
-   form again). (b) Keep it: the form always sends `user`.
-3. **UIRA-031, the LDAP user's attributes are inserted as HTML.** `test_ldap_server.js.erb` escapes
-   them for a JS string (`j`) but `append`s them as markup, so an attribute value with HTML (e.g. a
-   `description` set in the directory) renders in the admin's page. (a) Insert them as text. (b) Keep it.
-4. **`import_users_from_ldap`, shipped but never loaded.** (a) Delete the action, its view and assets
-   (no entry). (b) Keep the files for a later opt-in (no entry until it is loaded).
+| UIRA-027 | security | confirmed | existing, not id-named: `test/member_actions/change_password_test.rb` |
+| UIRA-028 | security | confirmed | existing, not id-named: `test/member_actions/change_password_test.rb` |
+| UIRA-029 | other | disputed: [#33](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/33) | |
+| UIRA-030 | external integrations | confirmed | existing, not id-named: `test/member_actions/test_ldap_server_test.rb` |
+| UIRA-031 | security | disputed: [#34](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/34) | existing, not id-named: `test/member_actions/test_ldap_server_test.rb` |
 
 **UIRA-027 Only an authorized user changes a password.** Given a signed-in admin, when they PATCH
 `/app/user/<id>/change_password` with `user[password]` and `user[password_confirmation]` both
@@ -342,9 +328,11 @@ form again, each field's own error inline (`is too short (minimum is 6 character
 a generic error banner that does not repeat it, the password fields empty, and the password unchanged.
 The page shows the requirements with the configured minimum length (`User.password_length.min`).
 
-**UIRA-029 Changing your own password, and a malformed PATCH.** Given a signed-in admin, when they
-change their own password, then the answer redirects to `/app/user` and the next request goes to
-`/users/sign_in` (signed out). A PATCH without the `user` parameter answers `500`.
+**UIRA-029 Changing your own password keeps you signed in.** *Today*: given a signed-in admin, when
+they change their own password, then the answer redirects to `/app/user` and the next request goes to
+`/users/sign_in` (signed out); a PATCH without the `user` parameter answers `500`. *Intended*
+(maintainer, 2026-12-12, [#33](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/33)): the admin stays signed in with the new password, and a PATCH
+without `user` answers `406` with the form and the generic error banner, the password unchanged.
 
 **UIRA-030 The server test reports the admin bind.** Given an `LdapServer`, when an admin opens
 `/app/ldap_server/<id>/test_ldap_server`, then the page shows success only if the admin bind worked,
@@ -356,7 +344,9 @@ password.
 succeeded, when an admin POSTs `email` and `password` by XHR, then the answer adds whether that user
 authenticated (`warning` if not) and, if so, shows the user's DN and attributes (invalid UTF-8 replaced
 by `�`); a server whose test failed never tries the user; an LDAP or connection error while
-authenticating is shown as danger with its message, no `500` and no user.
+authenticating is shown as danger with its message, no `500` and no user. *Today*: the attribute names
+and values are appended as HTML (escaped only for the JS string). *Intended* (maintainer, 2026-12-12,
+[#34](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/34)): they, and the DN, are inserted as text.
 
 ## Optional integrations
 

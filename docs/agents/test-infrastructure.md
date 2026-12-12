@@ -17,7 +17,9 @@ subprocesses) is covered. The test database must be created once
 (`cd test/dummy && RAILS_ENV=test bin/rails db:create`); tables are created by the test files
 themselves (`create_table ..., force: true`), there is no dummy `schema.rb`. A test of this gem's own
 migrations runs them instead, inside its transaction: PostgreSQL DDL is transactional, so the table
-is gone after each test (`test/user_preference_test.rb` builds `user_preferences` this way).
+is gone after each test (`test/user_preference_test.rb` builds `user_preferences` this way). The
+same works for a dependency's tables: `test/root_actions/push_notification_test_test.rb` runs
+thecore_backend_commons' push migrations from `Gem.loaded_specs[...].full_gem_path`.
 
 Postgres gotcha: a failed statement aborts the surrounding transactional-test transaction even
 when Ruby code `rescue`s it, so every later query raises `PG::InFailedSqlTransaction` (SQLite

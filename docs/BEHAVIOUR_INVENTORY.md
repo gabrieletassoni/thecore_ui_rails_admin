@@ -162,7 +162,7 @@ with the push tables from thecore_backend_commons 3.18.0's migrations and `dispa
 | UIRA-014 | other | confirmed | |
 | UIRA-015 | other | confirmed | |
 | UIRA-016 | other | confirmed | |
-| UIRA-017 | external integrations | disputed: [#28](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/28) | |
+| UIRA-017 | external integrations | confirmed | `test/root_actions/push_notification_test_test.rb` |
 | UIRA-050 | security | confirmed | `test/root_actions/general_computation_test.rb`, `test/channels/general_computation_channel_test.rb` |
 
 **UIRA-010 Root actions need the ability.** Given a signed-in user with no admin flag and no role
@@ -203,15 +203,15 @@ subscribers above, when `q` is `BOB`, then only the active subscriber of `bob@ex
 only spaces, then the page re-renders with `422` and `Title can't be blank`, and no message is stored
 or dispatched.
 
-**UIRA-017 Sending creates one message per selected active subscriber.** Given an admin, when they
-POST `title: " Hi "`, `body: "b"`, `url: ""` and `subscriber_ids: [1, 3, 0, -1, "x", 999]`, then one
-`PushMessage` (`title` `"Hi"`, `body` `"b"`, `url` and `icon` nil) is stored and dispatched through
-`ThecoreBackendCommons::PushNotificationService.dispatch` for each existing id, ids that are not positive
-integers or not found are ignored, and the answer redirects to `/app/push_notification_test` with
-`Sent test notification to N subscriber(s)`; with no id it says `0 subscriber(s)`. *Today*: an expired
-subscriber whose id is posted (3) is sent to and counted (`2 subscriber(s)`). *Intended* (maintainer,
-2026-12-12, [#28](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/28)): only active subscribers are sent to; expired ids are ignored and not counted
-(`1 subscriber(s)`).
+**UIRA-017 Sending creates one message per selected active subscriber.** Given an admin, an active
+subscriber 1 and an expired subscriber 3, when they POST `title: " Hi "`, `body: "b"`, `url: ""` and
+`subscriber_ids: [1, 3, 0, -1, "x", 999]`, then one `PushMessage` (`title` `"Hi"`, `body` `"b"`, `url`
+and `icon` nil) is stored and dispatched through `ThecoreBackendCommons::PushNotificationService.dispatch`
+for subscriber 1 only: ids of expired subscribers, ids that are not positive integers and ids not
+found are ignored. The answer redirects to `/app/push_notification_test` with `Sent test notification
+to 1 subscriber(s)`; with no id it says `0 subscriber(s)`. Fixed after 3.10.1
+([#28](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/28)): before it, an expired
+subscriber whose id was posted was sent to and counted (`2 subscriber(s)`).
 
 **UIRA-050 `general_computation` results reach only the requesting user.** Given ann and bob signed
 in over Action Cable, when ann runs an `upsert` or a `load`, then `{topic: "general_computation",

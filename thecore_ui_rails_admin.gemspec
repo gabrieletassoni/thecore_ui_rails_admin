@@ -29,7 +29,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "rails_admin", "~> 3.1"
   spec.add_dependency "rails_admin-i18n", "~> 1.18"
   spec.add_dependency "thecore_backend_commons", ">= 3.8" # ThecoreBackendCommons.smart_merge
-  spec.add_dependency "thecore_auth_commons", ">= 3.6.5" # LdapServer#test_connection result (test_ldap_server)
+  spec.add_dependency "thecore_auth_commons", ">= 3.15.0" # FinalAbilities (#36), LdapServer#test_connection
   # 3.5.0 is the first without its own RailsAdmin config, which now lives here (#23, ADR 0014 kind A).
   spec.add_dependency "thecore_settings", ">= 3.7.0"
   # spec.add_dependency "rails_admin_toggleable", "~> 0.8"

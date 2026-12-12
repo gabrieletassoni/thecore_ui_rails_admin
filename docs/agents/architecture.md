@@ -168,13 +168,17 @@ Registered via `RailsAdmin::Config::Actions.add_action "<name>", :base, :root`, 
 - **`ExportConcern`/`BulkDeleteConcern`** (`concern_export.rb`/`concern_bulk_delete.rb`) — see
   above; both override `visible?` identically (records-present-on-index check).
 
-## Abilities (`config/initializers/abilities.rb`)
+## Abilities (`config/initializers/abilities.rb`, `config/initializers/final_abilities.rb`)
 
 `Abilities::ThecoreUiRailsAdmin` — a CanCanCan ability class granting `can :access, :rails_admin`
-and `can :read, :dashboard` to every user (nil-safe: no user still gets these two), and denying
-`create`/`destroy`/`show` on `ThecoreSettings::Setting` and `destroy`/`update`/`edit`/`show` on
-`Action` to everyone regardless of role — settings/actions are meant to be seeded/managed
-outside the admin UI, not edited freely through it.
+and `can :read, :dashboard` to every user (nil-safe: no user still gets these two); a role
+permission may override them.
+
+`FinalAbilities::ThecoreUiRailsAdmin` — denies `create`/`destroy`/`show` on
+`ThecoreSettings::Setting` and `create`/`destroy`/`update`/`edit`/`show` on `Action` to everyone.
+thecore_auth_commons (>= 3.15.0) merges `FinalAbilities::*` after the database role permissions, so
+no role lifts these rules (UIRA-033, #36) — settings/actions are meant to be seeded/managed outside
+the admin UI, not edited freely through it.
 
 ## Migrations (`config/initializers/add_to_db_migrations.rb`)
 

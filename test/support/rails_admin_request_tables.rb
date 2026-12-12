@@ -27,7 +27,14 @@ end
     t.integer :permission_id if table_name == :permission_roles
     t.integer :role_id if %i[permission_roles role_users].include?(table_name)
     t.integer :user_id if table_name == :role_users
+    t.string :name if table_name == :roles
+    %i[predicate_id action_id target_id].each { |column| t.integer column } if table_name == :permissions
   end
+end
+
+# The vocabularies a role Permission names (`can` `manage` `all`), for the abilities tests.
+%i[predicates actions targets].each do |table_name|
+  ActiveRecord::Base.connection.create_table(table_name, force: true) { |t| t.string :name }
 end
 
 # `RailsAdmin::Config.main_app_name` (config/initializers/after_initialize.rb)

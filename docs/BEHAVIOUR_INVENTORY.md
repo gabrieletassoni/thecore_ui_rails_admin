@@ -419,33 +419,34 @@ valid UTF-8 answered `500`.
 
 ## Abilities
 
-`Abilities::ThecoreUiRailsAdmin` (`config/initializers/abilities.rb`), merged by thecore_auth_commons'
-`ThecoreAuthCommonsCanCanCanConcern#initialize`: `Abilities::ThecoreAuthCommons` first (admins get
-`can :manage, :all`, minus `create Action` and destroying themselves), then every other
-`Abilities::*` class in `Abilities.constants(false)` order (in the Dummy app: ThecoreBackgroundJobs,
-ThecoreUiRailsAdmin, ThecoreUiCommons, ThecoreBackendCommons), then the user's database role
-`Permission`s, in id order; CanCanCan rules are "last wins". Its empty `if user.admin?` branch is
-internal. No guard; `ThecoreSettings::Setting` and `Action` are in the closure. Probed 2026-12-12 with
-`Ability.new(user)` in the Dummy app (no role permissions there: the database override is read from the
-code).
+`Abilities::ThecoreUiRailsAdmin` (`config/initializers/abilities.rb`) and
+`FinalAbilities::ThecoreUiRailsAdmin` (`config/initializers/final_abilities.rb`), merged by
+thecore_auth_commons' `ThecoreAuthCommonsCanCanCanConcern#initialize` (>= 3.15.0):
+`Abilities::ThecoreAuthCommons` first (admins get `can :manage, :all`, minus `create Action` and
+destroying themselves), then every other `Abilities::*` class in `Abilities.constants(false)` order (in
+the Dummy app: ThecoreBackgroundJobs, ThecoreUiRailsAdmin, ThecoreUiCommons, ThecoreBackendCommons),
+then the user's database role `Permission`s, in id order, then every `FinalAbilities::*` class in name
+order; CanCanCan rules are "last wins". No guard; `ThecoreSettings::Setting` and `Action` are in the
+closure. Probed 2026-12-12 with `Ability.new(user)` in the Dummy app.
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
 | UIRA-032 | security | confirmed | |
-| UIRA-033 | security | disputed: [#36](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/36) | |
+| UIRA-033 | security | confirmed | `test/abilities_test.rb` |
 
 **UIRA-032 Everyone signed in reaches RailsAdmin and its dashboard.** Given any user, admin or not
 (even `nil`), when the ability is built, then `can?(:access, :rails_admin)` and
 `can?(:read, :dashboard)` are true; a non-admin with no role permission can do nothing else (no
 `index` on `User`, `ThecoreSettings::Setting` or `Action`).
 
-**UIRA-033 Settings and Actions are list-and-edit only, even for admins.** Given an admin, when the
-ability is built, then on `ThecoreSettings::Setting` `index` and `edit` are allowed and `create`,
-`destroy` and `show` are not; on `Action` `index` is allowed and `edit`, `update`, `show`, `destroy`
-and `create` are not. *Today*: a role `Permission` in the database is applied
-after these rules and can override them (e.g. `can manage all` re-allows them). *Intended* (maintainer,
-2026-12-12, [#36](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/36)): these rules are final, whatever the role permissions say (needs an extension
-point in thecore_auth_commons, ADR 0014 kind B, released as a pair).
+**UIRA-033 Settings and Actions are list-and-edit only, whatever the roles say.** Given an admin, or
+a non-admin whose role has the permission `can manage all`, when the ability is built, then on
+`ThecoreSettings::Setting` `index` and `edit` are allowed and `create`, `destroy` and `show` are not;
+on `Action` `index` is allowed and `edit`, `update`, `show`, `destroy` and `create` are not; the role
+user keeps the rest (`access` RailsAdmin, `destroy` a `User`). Fixed after 3.10.1
+([#36](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/36), with thecore_auth_commons
+3.15.0's `FinalAbilities`): before it, the role permissions were applied after these rules, so
+`can manage all` re-allowed them (and `create Action` was refused to admins only).
 
 ## Export and bulk delete concerns
 

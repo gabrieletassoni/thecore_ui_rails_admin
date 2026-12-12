@@ -2,8 +2,7 @@ $('#spinner').addClass("visually-hidden");
 <% if @ldap_user %>
 // The user's DN and attributes travel as JSON data and are inserted as text, so LDAP values show
 // exactly as stored and never as markup (UIRA-031, #34).
-var ldapUser = <%= raw json_escape({ dn: @ldap_user.dn.to_s, attributes: @ldap_attributes }.to_json) %>;
-$("#ldap-user-attributes").empty();
+var ldapUser = <%= raw json_escape({ dn: @ldap_dn, attributes: @ldap_attributes }.to_json) %>;
 Object.entries(ldapUser.attributes).forEach(function ([name, values]) {
     $("<li>")
         .append($("<strong>").text(name + ":"))

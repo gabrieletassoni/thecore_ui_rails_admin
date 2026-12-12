@@ -30,6 +30,34 @@ class TestLdapServerActionTest < ActionDispatch::IntegrationTest
     get server_test_path
   end
 
+  # An LDAP entry as net-ldap returns it: a DN and attribute names with lists of values.
+  LdapEntry = Struct.new(:dn, :attributes) do
+    def each_attribute(&) = attributes.each(&)
+  end
+
+  # Stands in for Ldap::Authenticator: answers +entry+, or raises +error+.
+  def authenticator(entry: nil, error: nil)
+    Object.new.tap do |fake|
+      fake.define_singleton_method(:auth_on_single_server) { |_server| error ? raise(error) : entry }
+    end
+  end
+
+  # The XHR answer of a user test, on a server whose own test succeeded.
+  def user_test_answer(authenticator)
+    Ldap::Authenticator.stub(:new, authenticator) do
+      Net::LDAP.stub(:new, FakeLdap.new(bind: true)) do
+        post server_test_path, params: { email: "someone@example.com", password: "whatever" }, xhr: true
+      end
+    end
+    assert_response :success
+    response.body
+  end
+
+  # The user data the answer's script shows, as the JSON it carries.
+  def shown_user(body)
+    JSON.parse(body[/var ldapUser = (\{.*\});$/, 1] || flunk("no user data in the answer"))
+  end
+
   test "a server without admin credentials shows the failure and why" do
     @server.update!(admin_user: nil, admin_password: nil)
 
@@ -63,7 +91,7 @@ class TestLdapServerActionTest < ActionDispatch::IntegrationTest
     assert_select "div.bg-success", text: "The LDAP server is reachable"
   end
 
-  test "a user is not authenticated against a server that failed its test" do
+  test "UIRA-031 a user is not authenticated against a server that failed its test" do
     Ldap::Authenticator.stub(:new, ->(**) { flunk "no user authentication expected" }) do
       Net::LDAP.stub(:new, FakeLdap.new(bind: false, reason: "Invalid Credentials")) do
         post server_test_path, params: { email: "someone@example.com", password: "whatever" }, xhr: true
@@ -75,54 +103,33 @@ class TestLdapServerActionTest < ActionDispatch::IntegrationTest
 
   # The XHR answer (test_ldap_server.js.erb) only shows or hides the user details, never the
   # message: rewriting it is out of scope (#17).
-  test "an LDAP error while authenticating the user is no 500 and shows no user" do
-    failing = Object.new
-    failing.define_singleton_method(:auth_on_single_server) { |_server| raise Net::LDAP::Error, "connection reset" }
+  test "UIRA-031 an LDAP error while authenticating the user is no 500 and shows no user" do
+    body = user_test_answer(authenticator(error: Net::LDAP::Error.new("connection reset")))
 
-    Ldap::Authenticator.stub(:new, failing) do
-      Net::LDAP.stub(:new, FakeLdap.new(bind: true)) do
-        post server_test_path, params: { email: "someone@example.com", password: "whatever" }, xhr: true
-      end
-    end
-
-    assert_response :success
-    assert_includes response.body, '$("#ldap-user-details").addClass("visually-hidden");'
-  end
-
-  # An LDAP entry as net-ldap returns it: a DN and attribute names with lists of values.
-  LdapEntry = Struct.new(:dn, :attributes) do
-    def each_attribute(&) = attributes.each(&)
-  end
-
-  # The XHR answer for +entry+ authenticating on a server whose own test succeeded.
-  def ldap_user_answer(entry)
-    authenticator = Object.new
-    authenticator.define_singleton_method(:auth_on_single_server) { |_server| entry }
-    Ldap::Authenticator.stub(:new, authenticator) do
-      Net::LDAP.stub(:new, FakeLdap.new(bind: true)) do
-        post server_test_path, params: { email: "someone@example.com", password: "whatever" }, xhr: true
-      end
-    end
-    assert_response :success
-    response.body
-  end
-
-  # The user data the answer's script shows, as the JSON it carries.
-  def shown_user(body)
-    JSON.parse(body[/var ldapUser = (\{.*\});$/, 1] || flunk("no user data in the answer"))
+    assert_includes body, '$("#ldap-user-details").addClass("visually-hidden");'
   end
 
   test "UIRA-031 the user's DN and attributes are shown exactly as LDAP returns them" do
     entry = LdapEntry.new("cn=O'Brien & <Co>,dc=example,dc=com",
                           { mail: ["ob@example.com"], description: ["<img src=x onerror=alert(1)>", "b"] })
 
-    body = ldap_user_answer(entry)
+    body = user_test_answer(authenticator(entry: entry))
 
     assert_equal({ "dn" => "cn=O'Brien & <Co>,dc=example,dc=com",
                    "attributes" => { "mail" => ["ob@example.com"],
                                      "description" => ["<img src=x onerror=alert(1)>", "b"] } }, shown_user(body))
     assert_not_includes body, "<img"
     assert_not_includes body, "<Co>"
+    assert_includes body, '$("#ldap-user-dn").text(ldapUser.dn);'
+    assert_includes body, 'document.createTextNode(" " + values.join(", "))'
     assert_includes body, '$("#ldap-user-details").removeClass("visually-hidden");'
+  end
+
+  test "UIRA-031 a DN that is not valid UTF-8 is shown with the replacement character, no 500" do
+    entry = LdapEntry.new("cn=Caf\xE9,dc=example,dc=com".b, { mail: ["cafe@example.com"] })
+
+    body = user_test_answer(authenticator(entry: entry))
+
+    assert_equal "cn=Caf\u{FFFD},dc=example,dc=com", shown_user(body)["dn"]
   end
 end

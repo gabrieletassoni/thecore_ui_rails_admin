@@ -89,6 +89,8 @@ you're chasing a boot failure while working on this gem's tests. The fix, all in
     (every source RailsAdmin supports needs a real gem/config this dummy bundle doesn't have).
     `layouts/rails_admin/content` is the inner layout `application` itself renders — it carries
     the flash box (what a validation-error assertion needs) without touching `_head`.
+  - Assets: with no asset pipeline and no JS runner, a script's behaviour that a request test
+    can't see is checked on its template source (`test/assets/ui_js_test.rb`, UIRA-048).
   - The `RailsAdmin::Config::Actions.all` ordering fix in `after_initialize.rb` (see `docs/agents/architecture.md`) —
     without it, `edit_path`/`index_path` are undefined in this dummy app's process, because this
     gem's own custom action files happen to load before anything else ever calls

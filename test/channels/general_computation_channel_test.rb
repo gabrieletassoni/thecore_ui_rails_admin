@@ -1,13 +1,12 @@
 # frozen_string_literal: true
 
 require 'test_helper'
+require_relative '../support/test_users'
 require_relative '../support/rails_admin_request_tables'
 
 # A subscriber hears only their own general_computation results (UIRA-050, #39).
 class GeneralComputationChannelTest < ActionCable::Channel::TestCase
-  def create_user(email)
-    User.create!(email: email, password: 'Sup3r$ecret', password_confirmation: 'Sup3r$ecret')
-  end
+  include TestUsers
 
   test "UIRA-050 a subscription streams only the connected user's results" do
     ann = create_user('ann@example.com')

@@ -1,6 +1,6 @@
 # Behaviour inventory: thecore_ui_rails_admin
 
-- **ATOM**: thecore_ui_rails_admin, release line 3 (3.10.0)
+- **ATOM**: thecore_ui_rails_admin, release line 3 (3.10.1)
 - **Last full audit**: 2026-12-12
 - **Seams**: [Settings RailsAdmin config](#settings-railsadmin-config) · [Wiring hub](#wiring-hub) · [Per-model RailsAdmin concerns and default navigation](#per-model-railsadmin-concerns-and-default-navigation) · [Root actions](#root-actions) · [Member actions](#member-actions) · [Collection actions](#collection-actions) · [Abilities](#abilities) · [Export and bulk delete concerns](#export-and-bulk-delete-concerns) · [UserPreference model](#userpreference-model) · [SavedFilter model](#savedfilter-model) · [Layouts and assets](#layouts-and-assets)
 

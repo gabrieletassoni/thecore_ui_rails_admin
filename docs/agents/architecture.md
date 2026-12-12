@@ -95,8 +95,11 @@ Registered via `RailsAdmin::Config::Actions.add_action "<name>", :base, :root`, 
 - **`general_computation.rb`** — the export screen's JSON backend for its default fields
   (`ui.js.erb`): `upsert` (POST) and `load` (GET) of the signed-in user's own `UserPreference`
   named `export_<ModelName>`, writing only `value`; any other model answers `403`, an unknown verb
-  `400`, other HTTP methods are not routed (UIRA-008, UIRA-011, UIRA-012, #26). The result is
-  broadcast over `ActionCable` on the `"messages"` channel, topic `:general_computation`. Hidden
+  `400`, other HTTP methods are not routed (UIRA-008, UIRA-011, UIRA-012, #26). An empty selection
+  deletes the preference; a failed save answers `422`, `fields`/`finders` that are not objects `400`
+  (UIRA-009, #27). The result is broadcast, topic `:general_computation`, only to the requesting
+  user through `GeneralComputationChannel` (`app/channels/`, `stream_for current_user`; UIRA-050,
+  #39), never on the shared `"messages"` room. Hidden
   from the sidebar/navigation (`show_in_sidebar false`).
 - **`active_job_monitor.rb`** — "Jobs": embeds the background jobs monitor in an iframe, at `ThecoreUiRailsAdmin.jobs_monitor_path` (= `ThecoreBackgroundJobs.monitor_path`, Mission Control at `/jobs`, thecore_background_jobs >= 3.1.0; with an older thecore_background_jobs lacking that method, `RAILS_RELATIVE_URL_ROOT` + `/jobs`). No hard dependency on thecore_background_jobs 3.1.
 - **`push_notification_test.rb`** — lets an admin pick one or more active `PushSubscriber`

@@ -1,55 +1,14 @@
 # frozen_string_literal: true
 
 require 'test_helper'
-require_relative '../support/rails_admin_request_tables'
-
-Dir[File.expand_path('../../db/migrate/*user_preferences*.rb', __dir__)].each { |file| require file }
+require_relative '../support/general_computation_requests'
 
 # general_computation is the export screen's backend for its default fields (UIRA-008), and nothing
 # else: only the signed-in user's own UserPreference (UIRA-011), only the upsert and load verbs over
-# GET and POST (UIRA-012). #26.
+# GET and POST (UIRA-012), its result broadcast to that user only (UIRA-050). #26, #39.
 class GeneralComputationActionTest < ActionDispatch::IntegrationTest
-  include Devise::Test::IntegrationHelpers
-
-  ACCEPT_JSON = { 'Accept' => 'application/json' }.freeze
-  JSON_HEADERS = ACCEPT_JSON.merge('Content-Type' => 'application/json').freeze
-
-  setup do
-    ActiveRecord::Migration.suppress_messages do
-      CreateUserPreferences.new.migrate(:up)
-      AddUniqueIndexToUserPreferences.new.migrate(:up)
-    end
-    UserPreference.reset_column_information
-    @ann = create_user('ann@example.com', admin: true)
-    @bob = create_user('bob@example.com')
-    sign_in @ann
-  end
-
-  def create_user(email, admin: false)
-    User.create!(email: email, password: 'Sup3r$ecret', password_confirmation: 'Sup3r$ecret', admin: admin)
-  end
-
-  # A JSON POST, as the export screen's Save Selected Fields as Default sends it.
-  def post_json(verb, finders, fields = {}, model: 'UserPreference')
-    post rails_admin.general_computation_path,
-         params: { verb: verb, model: model, finders: finders, fields: fields }.to_json,
-         headers: JSON_HEADERS
-  end
-
-  def post_upsert(finders, fields, model: 'UserPreference')
-    post_json('upsert', finders, fields, model: model)
-  end
-
-  # A GET with query-string params, as the export screen's preload sends it.
-  def get_load(finders, model: 'UserPreference')
-    get rails_admin.general_computation_path,
-        params: { verb: 'load', model: model, finders: finders },
-        headers: ACCEPT_JSON
-  end
-
-  def values_of(user)
-    UserPreference.where(user: user, name: 'export_User').pluck(:value)
-  end
+  include GeneralComputationRequests
+  include ActionCable::TestHelper
 
   test "UIRA-008 upsert saves the signed-in user's preference, whatever user_id the request names" do
     post_upsert({ user_id: @bob.id, name: 'export_User' }, { value: ['schema_email'] })
@@ -137,5 +96,17 @@ class GeneralComputationActionTest < ActionDispatch::IntegrationTest
     assert_includes response.body, 'General Computation'
   ensure
     RailsAdmin::MainController.layout original_layout
+  end
+
+  test "UIRA-050 the result is broadcast only on the signed-in user's own stream" do
+    post_upsert({ name: 'export_User' }, { value: ['schema_email'] })
+    get_load({ name: 'export_User' })
+
+    assert_broadcasts 'messages', 0
+    assert_broadcasts GeneralComputationChannel.broadcasting_for(@bob), 0
+    sent = broadcasts(GeneralComputationChannel.broadcasting_for(@ann)).map { |json| JSON.parse(json) }
+    assert_equal [{ 'topic' => 'general_computation', 'status' => 200, 'message' => 'User preference saved' },
+                  { 'topic' => 'general_computation', 'status' => 200,
+                    'message' => UserPreference.find_by!(user: @ann).as_json }], sent
   end
 end

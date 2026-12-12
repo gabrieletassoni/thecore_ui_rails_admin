@@ -2,7 +2,7 @@
 
 - **ATOM**: thecore_ui_rails_admin, release line 3 (3.10.0)
 - **Last full audit**: none
-- **Seams**: [Settings RailsAdmin config](#settings-railsadmin-config) · Wiring hub (`after_initialize.rb`: parent controller, auth, excluded models) (not drafted) · Per-model RailsAdmin concerns and default navigation (not drafted) · [Root actions](#root-actions) · Member actions (`change_password`, `test_ldap_server`, `import_users_from_ldap`) (not drafted) · Collection actions (`save_filters`, `load_filters`) (not drafted) · Abilities (not drafted) · Export and bulk delete concerns (not drafted) · [UserPreference model](#userpreference-model) · SavedFilter model (not drafted) · Layouts and assets (not drafted)
+- **Seams**: [Settings RailsAdmin config](#settings-railsadmin-config) · Wiring hub (`after_initialize.rb`: parent controller, auth, excluded models) (not drafted) · Per-model RailsAdmin concerns and default navigation (not drafted) · [Root actions](#root-actions) · Member actions (`change_password`, `test_ldap_server`, `import_users_from_ldap`) (not drafted) · [Collection actions](#collection-actions) · Abilities (not drafted) · Export and bulk delete concerns (not drafted) · [UserPreference model](#userpreference-model) · [SavedFilter model](#savedfilter-model) · Layouts and assets (not drafted)
 
 The functional description of this ATOM and its test backlog (thecore ADR 0013). Entries are
 drafted and confirmed seam by seam with the `behaviour-inventory` skill (thecore-skills plugin);
@@ -195,6 +195,122 @@ subscriber whose id is posted (3) is sent to and counted (`2 subscriber(s)`). *I
 2026-12-12, [#28](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/28)): only active subscribers are sent to; expired ids are ignored and not counted
 (`1 subscriber(s)`).
 
+## SavedFilter model
+
+A RailsAdmin list filter saved under a name: `app/models/saved_filter.rb`, table from
+`db/migrate/20250429155934_create_saved_filters.rb` and
+`20250430081805_rename_model_name_to_abstract_model_name_in_saved_filter.rb` (`model_name` became
+`abstract_model_name`; the rename rescues `ActiveRecord::StatementInvalid` and only prints
+`Error: ...`, internal). `ThecoreUiRailsAdminUserConcern` gives `User` `has_many :saved_filters,
+foreign_key: :admin_user_id, dependent: :destroy` and hides it in the User form. The only callers are
+this gem's `save_filters` and `load_filters` collection actions (Collection actions seam); outside
+this ATOM only thecore_generators' collection-action generator mentions the name, in a template
+(searched: MyTask IMAS and its bundle, `vendor/hosts/*`, `vendor/atoms/*`, `vendor/submodules/*`).
+No guard. Probed 2026-12-12 in the Dummy app on PostgreSQL (its `saved_filters` table mirrors the
+migrations, `test/support/rails_admin_request_tables.rb`).
+
+| id | risk | status | test |
+| --- | --- | --- | --- |
+| UIRA-018 | data integrity | proposed | |
+| UIRA-019 | security | proposed | |
+| UIRA-020 | other | proposed | |
+
+**Open questions**
+
+1. **UIRA-018, the model-name validation checks nothing.** `validates :model_name` reads
+   ActiveRecord's `model_name` (an `ActiveModel::Name`, always present) since the column was renamed,
+   so a filter with no `abstract_model_name` is valid. (a) Validate `abstract_model_name` presence
+   instead. (b) Drop the dead validation, keep the column optional. (c) Keep it.
+2. **UIRA-019, saved filters belong to nobody.** `save_filters` never sets `admin_user_id`, so every
+   filter is shared by everyone who can open the model's list, and anyone who can open `load_filters`
+   can delete it. (a) Keep shared filters: they are a team tool. (b) Per user: saving sets the
+   current user as owner; the list shows and deletes only the user's own. (c) Per user, plus the
+   existing ownerless ones shown to everyone as shared.
+
+**UIRA-018 A saved filter needs a name and a query.** Given a `SavedFilter` with no `name` and no
+`query_string`, when it is validated, then it is invalid with `Name can't be blank` and
+`Query string can't be blank`. A filter with a name and a query but no `abstract_model_name` is valid,
+and two filters may share a name.
+
+**UIRA-019 Saved filters are shared.** Given filters saved through `save_filters`, then their
+`admin_user_id` is `nil`: every user who may open `load_filters` for that model sees and can delete
+them. A filter that does have an owner is destroyed with its user (`dependent: :destroy`); the column
+is a nullable foreign key to `users`.
+
+**UIRA-020 Hidden from the RailsAdmin menu.** Given the RailsAdmin config, then `SavedFilter` is not
+listed (`visible false`), and the User form does not show the `saved_filters` field.
+
+## Collection actions
+
+The two RailsAdmin collection actions on every model list: `save_filters`
+(`lib/collection_actions/save_filters.rb`, GET/POST, view `save_filters.html.erb`, preview built by
+`RailsAdminFilterControllerHelper.filters_html_list`, `lib/rails_admin_filter_controller_helper.rb`)
+and `load_filters` (`lib/collection_actions/load_filters.rb`, GET/DELETE, view
+`load_filters.html.erb`). Both are shown when `authorized?`; a user without the ability is
+redirected like any root action (UIRA-010; probe: a non-admin got `302` on `load_filters`). No caller
+outside this ATOM (see SavedFilter model). The success of a delete is read from the code only: in
+the Dummy app every `SavedFilter#destroy` fails on the missing `action_text_rich_texts` table
+(thecore_backend_commons' rich-text hook), which `RailsAdminAbstractController` turns into a
+`Database Error: ...` flash.
+
+| id | risk | status | test |
+| --- | --- | --- | --- |
+| UIRA-021 | other | proposed | existing, not id-named: `test/collection_actions/save_filters_test.rb` |
+| UIRA-022 | other | proposed | existing, not id-named: `test/collection_actions/save_filters_test.rb` |
+| UIRA-023 | security | proposed | |
+| UIRA-024 | data integrity | proposed | existing, not id-named: `test/collection_actions/save_filters_test.rb` |
+| UIRA-025 | other | proposed | |
+| UIRA-026 | data integrity | proposed | |
+
+**Open questions**
+
+1. **UIRA-023, the preview is not escaped (reflected XSS).** The Referer's query string, which any
+   page linking to `/app/<model>/save_filters` controls, is rendered `html_safe`: a filter value
+   `<img src=x onerror=alert(1)>` reaches the page as a live tag. (a) Escape every label, operator
+   and value (security bug). (b) Keep it.
+2. **UIRA-025, namespaced models never list their filters.** A filter saved on
+   `/app/thecore_settings~setting` is stored as `ThecoreSettings::Setting`, but `load_filters` looks
+   for `params[:model_name].classify` (`ThecoreSettings~setting`) and lists nothing; its link would
+   also use `thecore_settings/setting` instead of RailsAdmin's `thecore_settings~setting`. (a) Fix it:
+   look up and link through the current abstract model. (b) Keep it.
+3. **UIRA-026, delete by GET, any model.** `id_to_delete` deletes on a GET too (the list's links
+   send `data-method="delete"`, which needs rails-ujs), and deletes a filter of any model, not only
+   the current one. (a) Only on DELETE, and only a filter of the current model (plus the owner rule
+   from UIRA-019 if per user). (b) Keep it.
+
+**UIRA-021 Nothing to save goes back to the list.** Given a signed-in admin, when they open or POST
+`/app/user/save_filters` with no Referer, a malformed one, or a Referer without a query string, then
+they are redirected to the list with `There are no filters to save: apply some filters to the list
+first.` and nothing is stored.
+
+**UIRA-022 The form previews the filters in words.** Given the Referer
+`/app/user?f[email][1][o]=like&f[email][1][v]=admin&sort=email&page=2`, when the admin opens
+`save_filters`, then the page shows a required `Filter Name` field and the preview `Email Like admin`.
+The preview joins one `<label> <operator> <value>` line per condition with `<br>`: `true` and `false`
+read `Yes` and `No`, array values are joined with `, `, conditions with a blank operator or value are
+skipped; no `f` parameter reads `No filters to be saved`, an unknown model `Unknown model`.
+
+**UIRA-023 The preview renders the Referer's values as HTML.** Given a Referer whose filter value is
+`<img src=x onerror=alert(1)>`, when the admin opens `save_filters`, then the page contains that tag
+unescaped.
+
+**UIRA-024 Saving stores the whole list query.** Given the Referer above, when the admin POSTs
+`filter_name: "Admins"`, then a `SavedFilter` is stored with `abstract_model_name` `"User"`, `name`
+`"Admins"`, `query_string` the Referer's full query (`sort` and `page` included) and `admin_user_id`
+`nil`, and the admin is redirected to `/app/user` with `Filter saved!`. A blank `filter_name` stores
+nothing and goes back to the Referer with `Validation Error: Name can't be blank`; the same name
+again stores a second filter.
+
+**UIRA-025 The load page lists the model's saved filters.** Given two filters saved on `user`, when
+any admin opens `/app/user/load_filters`, then both are listed by name, each with a link to
+`/app/user?<query_string>` and a delete link `/app/user/load_filters?id_to_delete=<id>`. For a
+namespaced model (`thecore_settings~setting`) the list is always empty.
+
+**UIRA-026 Deleting a saved filter.** Given a saved filter, when `load_filters` is requested with
+`id_to_delete=<id>` by GET or DELETE, then that filter is destroyed whatever its model, `Filter
+deleted!` is flashed and the page lists the remaining filters of the current model; an unknown id
+answers `404`. (Success read from the code; see the seam paragraph.)
+
 ## Optional integrations
 
 Every guard on a constant outside the gemspec's dependency closure, classified at the ATOM test
@@ -208,7 +324,7 @@ myprint-default, mytask-default, mytrack-default, mywarehouse-bancolini/-default
 | `config/initializers/after_initialize.rb` `UsedToken rescue puts ...` (model_driven_api, not a dependency) | Wiring hub | D | the constant probe is deleted: `"UsedToken"` is excluded from RailsAdmin by name, which RailsAdmin accepts and which is harmless when model_driven_api is absent (`test/used_token_hidden_test.rb`) |
 | `ApplicationController`, `User`, `Ability`, `ApplicationCable::Connection` (unguarded, used in `after_initialize.rb` and the engines it builds on) | Wiring hub | C | host contract: the host's classes; the Dummy app's `test/dummy/app/models` and `app/channels` stand in for them |
 
-The UserPreference model and Root actions seams have no guard (`ThecoreBackendCommons.smart_merge` is in the closure).
+The UserPreference model, Root actions, SavedFilter model and Collection actions seams have no guard (`ThecoreBackendCommons.smart_merge` is in the closure).
 
 Not integrations: `defined?(ThecoreBackgroundJobs)` in `ThecoreUiRailsAdmin.jobs_monitor_path`
 (thecore_background_jobs is in the closure, via thecore_backend_commons; the `respond_to?(:monitor_path)`

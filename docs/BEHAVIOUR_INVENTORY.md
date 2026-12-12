@@ -1,7 +1,7 @@
 # Behaviour inventory: thecore_ui_rails_admin
 
 - **ATOM**: thecore_ui_rails_admin, release line 3 (3.10.0)
-- **Last full audit**: none
+- **Last full audit**: 2026-12-12
 - **Seams**: [Settings RailsAdmin config](#settings-railsadmin-config) · [Wiring hub](#wiring-hub) · [Per-model RailsAdmin concerns and default navigation](#per-model-railsadmin-concerns-and-default-navigation) · [Root actions](#root-actions) · [Member actions](#member-actions) · [Collection actions](#collection-actions) · [Abilities](#abilities) · [Export and bulk delete concerns](#export-and-bulk-delete-concerns) · [UserPreference model](#userpreference-model) · [SavedFilter model](#savedfilter-model) · [Layouts and assets](#layouts-and-assets)
 
 The functional description of this ATOM and its test backlog (thecore ADR 0013). Entries are
@@ -510,16 +510,11 @@ the inner `rails_admin/content` layout (`docs/agents/test-infrastructure.md`). E
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| UIRA-045 | host contract | proposed | |
-| UIRA-046 | host contract | proposed | |
-| UIRA-047 | other | proposed | |
-| UIRA-048 | other | proposed | |
-| UIRA-049 | other | proposed | |
-
-**Open questions**
-
-1. **UIRA-048, every page logs the URL to the browser console**, component by component (protocol,
-   username, password, host, path, every query parameter). (a) Remove the debug logging. (b) Keep it.
+| UIRA-045 | host contract | confirmed | |
+| UIRA-046 | host contract | confirmed | |
+| UIRA-047 | other | confirmed | |
+| UIRA-048 | other | disputed: [#38](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/38) | |
+| UIRA-049 | other | confirmed | |
 
 **UIRA-045 The RailsAdmin layout.** Given any RailsAdmin page, then `<html lang>` is the current locale,
 the head carries `<meta name="current-user-id" content="<current user id>">`, and the stylesheet and
@@ -538,7 +533,8 @@ The history block appears when an auditing adapter is configured and the user ma
 
 **UIRA-048 List page helpers.** Given a model list, then the "Export all" link asks
 `I18n.t(:are_you_sure)` before following, and the Save filters link carries the list's current query
-string. Every page also logs the current URL's parts to the browser console.
+string. *Today*: every page also logs the current URL's parts (username and password included) to
+the browser console. *Intended* (maintainer, 2026-12-12, [#38](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/38)): no debug logging.
 
 **UIRA-049 Boolean fields are button groups.** Given a boolean field in a RailsAdmin form, then it
 renders as radio buttons styled as a button group: Yes (`btn-outline-success`) and No

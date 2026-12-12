@@ -61,7 +61,7 @@ duplicate `(user_id, name)`; customer production databases not checked.
 | UIRA-006 | host contract | confirmed | existing, not id-named: `test/user_preference_json_attrs_test.rb` |
 | UIRA-007 | other | confirmed | |
 | UIRA-008 | security | confirmed | `test/root_actions/general_computation_test.rb` |
-| UIRA-009 | other | disputed: [#27](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/27) | |
+| UIRA-009 | other | confirmed | `test/root_actions/general_computation_upsert_test.rb` |
 
 **UIRA-001 One preference per name per user.** Given user A has `export_User`, when another
 `export_User` is validated for user A, then it is invalid with `Name has already been taken`; for
@@ -107,18 +107,20 @@ response is `200 {"message":"User preference saved"}` and that user's row is cre
 on the next save (still one row). Only `value` is written, and a `user_id` in `finders` or `fields` is
 ignored: the row is always the signed-in user's. A `load` GET with the same finders answers `200` with
 the signed-in user's row as `message`, or `404 {"message":"No message"}` when they have none, even if
-another user has one. Both broadcast `{topic: :general_computation, status:, message:}` on the
-`messages` channel. In the Dummy app a non-admin is redirected (`302`) by the ability check. Fixed after
+another user has one. Both broadcast their result to the signed-in user only (UIRA-050). In the Dummy
+app a non-admin is redirected (`302`) by the ability check. Fixed after
 3.10.1 ([#26](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/26)): before it, the request's `user_id` and every field were used as sent, so the caller
 could read and overwrite another user's preference.
 
-**UIRA-009 Saving no fields clears the defaults.** *Today*: given the export screen with every field
-unchecked, when `Save Selected Fields as Default` posts `fields: {value: []}`, then the update fails
-UIRA-004, `general_computation` calls `errors` on `false`, and the response is `500` (the browser
-shows `Error saving default export fields.`). *Intended* (maintainer, 2026-12-12, [#27](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/27)): the
-current user's `export_<ModelName>` preference is deleted and the response is `200
-{"message":"User preference saved"}` (also when there was none); a failed save answers `422` with
-the validation messages.
+**UIRA-009 Saving no fields clears the defaults.** Given the export screen with every field unchecked,
+when `Save Selected Fields as Default` posts `fields: {value: []}`, then the signed-in user's
+`export_<ModelName>` preference is deleted (another user's stays) and the answer is `200
+{"message":"User preference saved"}`, also when there was none. An upsert that fails validation (a
+`value` that is not a list or holds an object, no `fields`, no `finders[name]`) answers `422` with
+`Error saving user preference: <messages>` (`Value can't be blank`, `Name can't be blank`) and writes
+nothing; `fields` or `finders` that are not an object answer `400 {"message":"Malformed request"}`.
+Fixed after 3.10.1 ([#27](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/27)):
+before it, each of these answered `500` (the browser showed `Error saving default export fields.`).
 
 ## Root actions
 
@@ -149,6 +151,7 @@ with the push tables from thecore_backend_commons 3.18.0's migrations and `dispa
 | UIRA-015 | other | confirmed | |
 | UIRA-016 | other | confirmed | |
 | UIRA-017 | external integrations | disputed: [#28](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/28) | |
+| UIRA-050 | security | confirmed | `test/root_actions/general_computation_test.rb`, `test/channels/general_computation_channel_test.rb` |
 
 **UIRA-010 Root actions need the ability.** Given a signed-in user with no admin flag and no role
 permission for the action, when they GET or POST `/app/general_computation` or
@@ -197,6 +200,15 @@ integers or not found are ignored, and the answer redirects to `/app/push_notifi
 subscriber whose id is posted (3) is sent to and counted (`2 subscriber(s)`). *Intended* (maintainer,
 2026-12-12, [#28](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/28)): only active subscribers are sent to; expired ids are ignored and not counted
 (`1 subscriber(s)`).
+
+**UIRA-050 `general_computation` results reach only the requesting user.** Given ann and bob signed
+in over Action Cable, when ann runs an `upsert` or a `load`, then `{topic: "general_computation",
+status:, message:}` (the `load` message is ann's row) is broadcast only on ann's
+`GeneralComputationChannel` stream (`app/channels/general_computation_channel.rb`, `stream_for
+current_user`); bob's stream and the shared `messages` room get nothing. A subscription to
+`GeneralComputationChannel` streams only the connected user's results. Fixed after 3.10.1
+([#39](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/39)): before it,
+every result went to the `messages` room, which every signed-in client of any frontend hears.
 
 ## SavedFilter model
 
@@ -559,7 +571,7 @@ myprint-default, mytask-default, mytrack-default, mywarehouse-bancolini/-default
 | --- | --- | --- | --- |
 | thecore_settings' `Object.const_defined?('RailsAdmin')` and `base.respond_to?(:rails_admin)` (its `RailsAdminConfig`) | Settings RailsAdmin config | A | moved here from thecore_settings 3.5.0, with SET-007 and SET-008 and their tests; released as a pair: the gemspec requires thecore_settings >= 3.5.0, >= 3.7.0 since 3.10.1 (the edit partial lost the `html`, `code` and `simple_format_raw` editors with those kinds, thecore_settings#41) |
 | `config/initializers/after_initialize.rb` `UsedToken rescue puts ...` (model_driven_api, not a dependency) | Wiring hub | D | the constant probe is deleted: `"UsedToken"` is excluded from RailsAdmin by name, which RailsAdmin accepts and which is harmless when model_driven_api is absent (`test/used_token_hidden_test.rb`) |
-| `ApplicationController`, `User`, `Ability`, `ApplicationCable::Connection` (unguarded, used in `after_initialize.rb` and the engines it builds on) | Wiring hub | C | host contract: the host's classes; the Dummy app's `test/dummy/app/models` and `app/channels` stand in for them |
+| `ApplicationController`, `User`, `Ability`, `ApplicationCable::Connection`, `ApplicationCable::Channel` (unguarded, used in `after_initialize.rb` and the engines it builds on) | Wiring hub | C | host contract: the host's classes; the Dummy app's `test/dummy/app/models` and `app/channels` stand in for them |
 
 The UserPreference model, Root actions, SavedFilter model, Collection actions, Member actions, Abilities and Export and bulk delete concerns seams have no guard (`ThecoreBackendCommons.smart_merge` is in the closure).
 

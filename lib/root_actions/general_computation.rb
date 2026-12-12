@@ -15,41 +15,51 @@ RailsAdmin::Config::Actions.add_action "general_computation", :base, :root do
     # Adding the controller which is needed to compute calls from the ui
     controller do
         proc do # This is needed because we need that this code is re-evaluated each time is called
-            if request.format.json?
-                # The export screen (app/assets/javascripts/rails_admin/custom/ui.js.erb) sends
-                #   { verb: "upsert" | "load", model: "UserPreference",
-                #     finders: { user_id: <ignored>, name: "export_<ModelName>" },
-                #     fields: { value: [<checkbox ids>] } }   (upsert only)
-                # Only the signed-in user's own UserPreference (UIRA-008, UIRA-011, #26): the user_id the
-                # request names is ignored, and only `value` is written.
-                if params[:model].to_s.camelize != "UserPreference"
-                    render json: { message: "Forbidden" }.to_json, status: :forbidden
-                    next
-                end
-                preferences = UserPreference.where(user: current_user, name: params.dig(:finders, :name))
-                case params[:verb]
-                when "upsert"
-                    value = params.fetch(:fields, {}).permit(value: [])[:value]
-                    result = preferences.first_or_initialize.update(value: value)
-                    if result
-                        status = 200
-                        message = "User preference saved"
-                    else
-                        status = 422
-                        message = "Error saving user preference: #{result.errors.full_messages.join(", ")}"
-                    end
-                when "load"
-                    result = preferences.first
-                    message = result
-                    status = result.nil? ? 404 : 200
-                else
-                    render json: { message: "Unknown verb" }.to_json, status: :bad_request
-                    next
-                end
+            # A non-JSON GET renders the empty General Computation page (UIRA-012).
+            next unless request.format.json?
 
-                ActionCable.server.broadcast("messages", { topic: :general_computation, status: status, message: message})
-                render json: {message: message.presence || "No message"}.to_json, status: status.presence || 200
+            # The export screen (app/assets/javascripts/rails_admin/custom/ui.js.erb) sends
+            #   { verb: "upsert" | "load", model: "UserPreference",
+            #     finders: { user_id: <ignored>, name: "export_<ModelName>" },
+            #     fields: { value: [<checkbox ids>] } }   (upsert only)
+            # Only the signed-in user's own UserPreference (UIRA-008, UIRA-011, #26): the user_id the
+            # request names is ignored, and only `value` is written.
+            if params[:model].to_s.camelize != "UserPreference"
+                render json: { message: "Forbidden" }.to_json, status: :forbidden
+                next
             end
+            # finders and fields are objects, or absent (UIRA-009, #27).
+            finders, fields = params.values_at(:finders, :fields)
+            unless [finders, fields].all? { |part| part.nil? || part.is_a?(ActionController::Parameters) }
+                render json: { message: "Malformed request" }.to_json, status: :bad_request
+                next
+            end
+            preferences = UserPreference.where(user: current_user, name: finders&.dig(:name))
+            case params[:verb]
+            when "upsert"
+                value = fields&.permit(value: [])&.dig(:value)
+                preference = preferences.first_or_initialize
+                # No field selected means no defaults (UIRA-009, #27).
+                preferences.delete_all if value == []
+                if value == [] || preference.update(value: value)
+                    status = 200
+                    message = "User preference saved"
+                else
+                    status = 422
+                    message = "Error saving user preference: #{preference.errors.full_messages.join(", ")}"
+                end
+            when "load"
+                result = preferences.first
+                message = result
+                status = result.nil? ? 404 : 200
+            else
+                render json: { message: "Unknown verb" }.to_json, status: :bad_request
+                next
+            end
+
+            # Only to the requesting user's own stream (UIRA-050, #39).
+            GeneralComputationChannel.broadcast_to(current_user, { topic: :general_computation, status: status, message: message })
+            render json: {message: message.presence || "No message"}.to_json, status: status.presence || 200
         end
     end
 end

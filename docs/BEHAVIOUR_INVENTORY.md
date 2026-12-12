@@ -1,6 +1,6 @@
 # Behaviour inventory: thecore_ui_rails_admin
 
-- **ATOM**: thecore_ui_rails_admin, release line 3 (3.10.1)
+- **ATOM**: thecore_ui_rails_admin, release line 3 (3.11.0)
 - **Last full audit**: 2026-12-12
 - **Seams**: [Settings RailsAdmin config](#settings-railsadmin-config) · [Wiring hub](#wiring-hub) · [Per-model RailsAdmin concerns and default navigation](#per-model-railsadmin-concerns-and-default-navigation) · [Root actions](#root-actions) · [Member actions](#member-actions) · [Collection actions](#collection-actions) · [Abilities](#abilities) · [Export and bulk delete concerns](#export-and-bulk-delete-concerns) · [UserPreference model](#userpreference-model) · [SavedFilter model](#savedfilter-model) · [Layouts and assets](#layouts-and-assets)
 
@@ -76,7 +76,7 @@ concurrent saves that both pass UIRA-001), then the database refuses it with
 rows stored before the index, when the migration runs, then only the row with the latest `updated_at`
 of each user and name remains (the highest id when `updated_at` ties), and other users' rows and other
 names are untouched. Given the index already exists, when the migration runs again, then it changes
-nothing and raises nothing. Fixed after 3.10.1
+nothing and raises nothing. Fixed in 3.11.0
 ([#25](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/25)): before it, only the
 non-unique indexes on `name` and on `user_id` existed, so concurrent saves stored both rows and
 `where(user_id:, name:).first` returned one of them with no defined order.
@@ -118,19 +118,19 @@ could read and overwrite another user's preference.
 when `Save Selected Fields as Default` posts `fields: {value: []}` (or `[null]`, which Rails reads as
 `[]`) with `finders[name]` `export_User`, then the signed-in user's `export_User` preference is deleted
 (another user's stays) and the answer is `200 {"message":"User preference saved"}`, also when there
-was none. Fixed after 3.10.1 ([#27](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/27)):
+was none. Fixed in 3.11.0 ([#27](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/27)):
 before it, the answer was `500` (the browser showed `Error saving default export fields.`).
 
 **UIRA-051 A failed save answers 422.** Given a signed-in admin, when an upsert carries a `value` that
 is not a list or holds an object, no `fields`, or no `finders[name]` (also with `value: []`), then the
 answer is `422 {"message":"Error saving user preference: <messages>"}` (`Value can't be blank`,
-`Name can't be blank`) and nothing is written or deleted. Fixed after 3.10.1
+`Name can't be blank`) and nothing is written or deleted. Fixed in 3.11.0
 ([#27](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/27)): before it, each answered
 `500`, and a `value: []` without a name would have deleted rows.
 
 **UIRA-052 A malformed request answers 400.** Given a signed-in admin, when an upsert or a load sends
 `fields` or `finders` that are not an object, or a `finders[name]` that is not text (`{a: 1}`), then
-the answer is `400 {"message":"Malformed request"}` and nothing is read or written. Fixed after 3.10.1
+the answer is `400 {"message":"Malformed request"}` and nothing is read or written. Fixed in 3.11.0
 ([#27](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/27)): before it, each answered
 `500`.
 
@@ -173,14 +173,14 @@ the dashboard `/app/` and nothing runs. An admin (`can :manage, :all`, thecore_a
 **UIRA-011 `general_computation` touches only UserPreference.** Given an admin, when a JSON request names
 any model other than `UserPreference` (e.g. `model: "User"`, `finders: {email: "ann@example.com"}`,
 `fields: {admin: false, locale: "it"}`), then the answer is `403 {"message":"Forbidden"}` and nothing
-is read or written. Fixed after 3.10.1 ([#26](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/26)): before it, the model was
+is read or written. Fixed in 3.11.0 ([#26](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/26)): before it, the model was
 `params[:model].camelize.constantize` and the attributes passed `params.permit!`, so that request turned
 off the admin's own admin flag and answered `200`.
 
 **UIRA-012 Unknown verbs and HTML requests.** Given an admin, when a JSON request carries a `verb`
 other than `upsert` or `load`, then the answer is `400 {"message":"Unknown verb"}` and nothing is read
 or written; PUT, PATCH and DELETE are not routed (`404`); a non-JSON GET renders the empty "General
-Computation" page (`200`). Fixed after 3.10.1 ([#26](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/26)): before it, an unknown verb answered
+Computation" page (`200`). Fixed in 3.11.0 ([#26](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/26)): before it, an unknown verb answered
 `200 {"message":"No message"}` and the action accepted GET, POST, PUT, PATCH and DELETE.
 
 **UIRA-013 The jobs monitor embeds the background-jobs dashboard.** Given thecore_background_jobs with
@@ -209,7 +209,7 @@ subscriber 1 and an expired subscriber 3, when they POST `title: " Hi "`, `body:
 and `icon` nil) is stored and dispatched through `ThecoreBackendCommons::PushNotificationService.dispatch`
 for subscriber 1 only: ids of expired subscribers, ids that are not positive integers and ids not
 found are ignored. The answer redirects to `/app/push_notification_test` with `Sent test notification
-to 1 subscriber(s)`; with no id it says `0 subscriber(s)`. Fixed after 3.10.1
+to 1 subscriber(s)`; with no id it says `0 subscriber(s)`. Fixed in 3.11.0
 ([#28](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/28)): before it, an expired
 subscriber whose id was posted was sent to and counted (`2 subscriber(s)`).
 
@@ -218,7 +218,7 @@ in over Action Cable, when ann runs an `upsert` or a `load`, then `{topic: "gene
 status:, message:}` (the `load` message is ann's row) is broadcast only on ann's
 `GeneralComputationChannel` stream (`app/channels/general_computation_channel.rb`, `stream_for
 current_user`); bob's stream and the shared `messages` room get nothing. A subscription to
-`GeneralComputationChannel` streams only the connected user's results. Fixed after 3.10.1
+`GeneralComputationChannel` streams only the connected user's results. Fixed in 3.11.0
 ([#39](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/39)): before it,
 every result went to the `messages` room, which every signed-in client of any frontend hears.
 
@@ -245,7 +245,7 @@ migrations, `test/support/rails_admin_request_tables.rb`).
 **UIRA-018 A saved filter needs a model, a name and a query.** Given a `SavedFilter` with no
 `abstract_model_name`, when it is validated, then it is invalid with `Abstract model name can't be
 blank`; with no `name` and no `query_string` it is invalid with `Name can't be blank` and `Query
-string can't be blank`; two filters may share a name. Fixed after 3.10.1
+string can't be blank`; two filters may share a name. Fixed in 3.11.0
 ([#29](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/29)): before it, the
 validation named `model_name` (ActiveRecord's always-present `ActiveModel::Name`, since the column
 rename), so a filter without `abstract_model_name` was valid.
@@ -253,7 +253,7 @@ rename), so a filter without `abstract_model_name` was valid.
 **UIRA-019 Saved filters belong to their user.** Given admin ann, when ann saves `Admins` through
 `save_filters`, then the filter's owner (`admin_user_id`) is ann. When a user is destroyed, their
 filters are destroyed with them (`dependent: :destroy`) and the ownerless ones stay. Which filters a
-user sees and deletes is UIRA-053 and UIRA-054. Fixed after 3.10.1
+user sees and deletes is UIRA-053 and UIRA-054. Fixed in 3.11.0
 ([#30](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/30)): before it, filters were
 saved without an owner.
 
@@ -300,7 +300,7 @@ skipped; no `f` parameter reads `No filters to be saved`, an unknown model `Unkn
 **UIRA-023 The preview shows the Referer's values as text.** Given a Referer whose filter value, field
 name or operator contains HTML (`<img src=x onerror=alert(1)>`), when the admin opens `save_filters`,
 then the preview shows it escaped (`Email Is &lt;img src=x onerror=alert(1)&gt;`) and the page holds no
-such tag; only the `<br>` between conditions is markup. Fixed after 3.10.1
+such tag; only the `<br>` between conditions is markup. Fixed in 3.11.0
 ([#31](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/31)): before it, the preview was
 built unescaped and marked `html_safe`, so any page linking to `/app/<model>/save_filters` could run
 script in the admin's page (reflected XSS).
@@ -318,7 +318,7 @@ then each is listed by name with a link to `/app/user?f[admin][1][v]=true` and a
 `/app/user/load_filters?id_to_delete=<id>` (only where ann may delete it, UIRA-054). A namespaced
 model works the same: ann's `Main` saved on `thecore_settings~setting` (stored as
 `ThecoreSettings::Setting`) is listed on `/app/thecore_settings~setting/load_filters` and links to
-`/app/thecore_settings~setting?f[admin][1][v]=true`. Fixed after 3.10.1
+`/app/thecore_settings~setting?f[admin][1][v]=true`. Fixed in 3.11.0
 ([#32](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/32)): before it, a namespaced
 model's list was always empty (lookup by `params[:model_name].classify`) and its link would have
 pointed at `thecore_settings/setting`.
@@ -328,14 +328,14 @@ delete (UIRA-054), when `load_filters` gets `DELETE ...?id_to_delete=<id>` on th
 then the filter is destroyed and the answer is `303` to that model's load page, which shows `Filter
 deleted!` and the remaining filters. A GET with `id_to_delete` deletes nothing and just lists; a
 DELETE of a filter of another model (`Role`'s from `/app/user/load_filters`) answers `404` and deletes
-nothing. Fixed after 3.10.1 ([#32](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/32)):
+nothing. Fixed in 3.11.0 ([#32](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/32)):
 before it, any request with `id_to_delete`, a plain GET included, destroyed that filter whatever its
 model, and the DELETE answered `200`, which Turbo refuses after a form submission.
 
 **UIRA-053 The load page lists the user's own filters and the shared ones.** Given admin ann's
 `Mine`, bob's `Bob's` and an ownerless `Shared` (saved before owners existed, UIRA-019), all on
 `user`, when ann opens `/app/user/load_filters`, then `Mine` and `Shared` are listed, never `Bob's`.
-Fixed after 3.10.1 ([#30](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/30)):
+Fixed in 3.11.0 ([#30](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/30)):
 before it, every user who may open `load_filters` saw every filter of the model.
 
 **UIRA-054 A user deletes only their own filters, an admin also the shared ones.** Given the filters
@@ -343,7 +343,7 @@ above and bob, a user who is not an admin but whose role grants the filter actio
 `load_filters` gets `DELETE ...?id_to_delete=<id>`, then bob deletes `Bob's` (redirected to the load page:
 `Filter deleted!`, `Shared` listed, UIRA-026) and ann deletes `Shared`; any other id, `Bob's` for ann, `Shared` for bob or an
 unknown id, answers `404` and deletes nothing. The delete link shows only on the filters the user may
-delete: ann sees it on `Mine` and `Shared`, bob only on `Bob's`. Fixed after 3.10.1
+delete: ann sees it on `Mine` and `Shared`, bob only on `Bob's`. Fixed in 3.11.0
 ([#30](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/30)): before it, any user who
 may open `load_filters` deleted any filter.
 
@@ -388,7 +388,7 @@ their own `/app/user/<id>/change_password` with `user[password]` and `user[passw
 both `Own$ecret9X`, then the answer redirects to `/app/user`, the next GET of a RailsAdmin page
 answers `200` (still signed in) and the new password is stored. When they change another user's password
 (`Bob$ecret9X`), the session stays theirs: the next request's current user is the admin, not the
-other user. Fixed after 3.10.1 ([#33](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/33)):
+other user. Fixed in 3.11.0 ([#33](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/33)):
 before it, Devise's session rotation signed the admin out after changing their own password (the next
 request went to `/users/sign_in`).
 
@@ -396,7 +396,7 @@ request went to `/users/sign_in`).
 PATCH has no `user` parameter, a `user` that is not an object (`"foo"`), no `user[password]`, or
 passwords that are not text (`user[password][]=Abcdefgh1$`), then the answer is `406` with the form,
 its two password fields and the banner `Warning! Please correct the highlighted field(s) below.`, and
-the password is unchanged. Fixed after 3.10.1
+the password is unchanged. Fixed in 3.11.0
 ([#33](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/33)): before it, no `user` or
 a `user` string answered `500`, and no `user[password]` redirected with the success banner while
 changing nothing.
@@ -413,7 +413,7 @@ authenticated (`warning` if not) and, if so, shows the user's DN and attributes 
 them, as text (a DN `cn=O'Brien & <Co>,dc=example,dc=com` reads so; a value `<img src=x onerror=alert(1)>`
 shows literally; invalid UTF-8 in the DN or a value replaced by `�`, never a `500`); a server whose
 test failed never tries the user; an LDAP or connection error while authenticating is shown as danger
-with its message, no `500` and no user. Fixed after 3.10.1 ([#34](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/34)):
+with its message, no `500` and no user. Fixed in 3.11.0 ([#34](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/34)):
 before it, the DN was shown with literal HTML entities (`cn=O&#39;Brien`) and a DN that was not
 valid UTF-8 answered `500`.
 
@@ -443,7 +443,7 @@ closure. Probed 2026-12-12 with `Ability.new(user)` in the Dummy app.
 a non-admin whose role has the permission `can manage all`, when the ability is built, then on
 `ThecoreSettings::Setting` `index` and `edit` are allowed and `create`, `destroy` and `show` are not;
 on `Action` `index` is allowed and `edit`, `update`, `show`, `destroy` and `create` are not; the role
-user keeps the rest (`access` RailsAdmin, `destroy` a `User`). Fixed after 3.10.1
+user keeps the rest (`access` RailsAdmin, `destroy` a `User`). Fixed in 3.11.0
 ([#36](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/36), with thecore_auth_commons
 3.15.0's `FinalAbilities`): before it, the role permissions were applied after these rules, so
 `can manage all` re-allowed them (and `create Action` was refused to admins only).
@@ -508,7 +508,7 @@ by the setting `main.after_sign_in_redirect_to_root_action` if they can read it 
 `active_job_monitor` → `/app/active_job_monitor`), otherwise to the first root action they can read (the
 dashboard, `/app/`). With no readable root action they are signed out and sent to `/` with `Your user is
 not authorized to access any page.` A doubled `RAILS_RELATIVE_URL_ROOT` prefix is collapsed. RailsAdmin
-still denies the asked page to a user who may not open it (UIRA-036). Fixed after 3.10.1
+still denies the asked page to a user who may not open it (UIRA-036). Fixed in 3.11.0
 ([#37](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/37)): before it, the asked-for
 page was used only for users with `manage all` (`can?(resource, :all)`, arguments swapped), so a role
 user always landed on the dashboard.
@@ -516,7 +516,7 @@ user always landed on the dashboard.
 **UIRA-039 The app name shown in RailsAdmin.** Given the setting `main.app_name` with `raw` `SetApp`,
 then RailsAdmin's main app name is `SetApp`; without it, `ENV["APP_NAME"]` (`EnvApp`); without both,
 or with both blank, `Thecore`. A setting that cannot be read (e.g. no table yet) counts as missing.
-Fixed after 3.10.1 ([#37](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/37)): before
+Fixed in 3.11.0 ([#37](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/37)): before
 it, without both the name was `nil` (blank), and an unreadable setting gave `Thecore` even with
 `APP_NAME` set.
 
@@ -609,7 +609,7 @@ The history block appears when an auditing adapter is configured and the user ma
 `I18n.t(:are_you_sure)` before following, and the Save filters link carries the list's current query
 string; `ui.js.erb` itself calls the console only with `console.error` when saving the export
 defaults fails (the files it requires, `thecore/ui` and `channels/index`, still log fixed strings).
-Fixed after 3.10.1 ([#38](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/38)):
+Fixed in 3.11.0 ([#38](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/38)):
 before it, every page logged the current URL's parts (username and password included) to the console.
 
 **UIRA-049 Boolean fields are button groups.** Given a boolean field in a RailsAdmin form, then it

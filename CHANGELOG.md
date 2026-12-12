@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.12.0] - 2026-12-12
+
+Requires **thecore_auth_commons >= 3.16.0**: update both together.
+
+### Added
+- **LdapServer's RailsAdmin configuration** (#41, UIRA-057), moved from thecore_auth_commons: Settings menu, `admin_password` as a password field, the new `transport` choice with translated labels and the `ca_certificate` text area; `use_ssl` hidden.
+- **"Import LDAP users" action** on the LDAP servers list (#42, UIRA-058): enqueues `BackgroundLdapImportJob` now (admins).
+
+### Changed
+- `OtpChallenge` is hidden from RailsAdmin (#40, UIRA-056).
+- User: the OAuth identity (`oauth_provider`, `oauth_uid`) is hidden, `admin_granted_by_ldap` and `locked_by_ldap` are read-only (UIRA-042).
+
 ## [3.11.0] - 2026-12-12
 
 ### Removed

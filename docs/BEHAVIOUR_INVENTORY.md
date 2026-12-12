@@ -60,7 +60,7 @@ duplicate `(user_id, name)`; customer production databases not checked.
 | UIRA-005 | data integrity | confirmed | |
 | UIRA-006 | host contract | confirmed | existing, not id-named: `test/user_preference_json_attrs_test.rb` |
 | UIRA-007 | other | confirmed | |
-| UIRA-008 | security | disputed: [#26](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/26) | |
+| UIRA-008 | security | confirmed | `test/root_actions/general_computation_test.rb` |
 | UIRA-009 | other | disputed: [#27](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/27) | |
 
 **UIRA-001 One preference per name per user.** Given user A has `export_User`, when another
@@ -102,16 +102,15 @@ renders, then `UserPreference` is not listed (`visible false`; label `Registries
 
 **UIRA-008 The export screen saves and loads the current user's default fields.** Given a signed-in
 user who may run `general_computation`, when the export screen posts `{verb: "upsert", model:
-"UserPreference", finders: {user_id: <id>, name: "export_User"}, fields: {value: ["schema_email"]}}`
-as JSON, then the response is `200 {"message":"User preference saved"}` and the row is created, or
-updated in place on the next save (still one row). A `load` GET with the same finders answers `200`
-with the row as `message`, or `404 {"message":"No message"}` when there is none. Both broadcast
-`{topic: :general_computation, status:, message:}` on the `messages` channel. In the Dummy app a
-non-admin is redirected (`302`) by the ability check. *Today*: `user_id` is taken from the request
-and any model name is accepted with `params.permit!`, so the caller can read and write another
-user's preference (probe: an admin wrote user 4's `export_User`) or rows of any model. *Intended*
-(maintainer, 2026-12-12, [#26](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/26)): the action always uses `current_user`'s id and accepts only
-`UserPreference`; any other model is refused with `403` and nothing is read or written.
+"UserPreference", finders: {name: "export_User"}, fields: {value: ["schema_email"]}}` as JSON, then the
+response is `200 {"message":"User preference saved"}` and that user's row is created, or updated in place
+on the next save (still one row). Only `value` is written, and a `user_id` in `finders` or `fields` is
+ignored: the row is always the signed-in user's. A `load` GET with the same finders answers `200` with
+the signed-in user's row as `message`, or `404 {"message":"No message"}` when they have none, even if
+another user has one. Both broadcast `{topic: :general_computation, status:, message:}` on the
+`messages` channel. In the Dummy app a non-admin is redirected (`302`) by the ability check. Fixed after
+3.10.1 ([#26](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/26)): before it, the request's `user_id` and every field were used as sent, so the caller
+could read and overwrite another user's preference.
 
 **UIRA-009 Saving no fields clears the defaults.** *Today*: given the export screen with every field
 unchecked, when `Save Selected Fields as Default` posts `fields: {value: []}`, then the update fails
@@ -125,7 +124,7 @@ the validation messages.
 
 The three RailsAdmin root actions this gem adds, required from `config/initializers/after_initialize.rb`
 after `RailsAdmin::Config::Actions.all`: `general_computation` (`lib/root_actions/general_computation.rb`,
-GET/POST/PUT/PATCH/DELETE, not in the sidebar), `active_job_monitor`
+GET/POST, not in the sidebar), `active_job_monitor`
 (`lib/root_actions/active_job_monitor.rb`, GET, sidebar "Jobs") and `push_notification_test`
 (`lib/root_actions/push_notification_test.rb`, GET/POST, sidebar "Test Push Notification"), with their
 views in `app/views/rails_admin/main/`, companion assets in `app/assets/{javascripts,stylesheets}/rails_admin/actions/`
@@ -143,8 +142,8 @@ with the push tables from thecore_backend_commons 3.18.0's migrations and `dispa
 | id | risk | status | test |
 | --- | --- | --- | --- |
 | UIRA-010 | security | confirmed | |
-| UIRA-011 | security | disputed: [#26](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/26) | |
-| UIRA-012 | other | disputed: [#26](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/26) | |
+| UIRA-011 | security | confirmed | `test/root_actions/general_computation_test.rb` |
+| UIRA-012 | other | confirmed | `test/root_actions/general_computation_test.rb` |
 | UIRA-013 | host contract | confirmed | existing, not id-named: `test/root_actions/active_job_monitor_test.rb` |
 | UIRA-014 | other | confirmed | |
 | UIRA-015 | other | confirmed | |
@@ -156,18 +155,18 @@ permission for the action, when they GET or POST `/app/general_computation` or
 `/app/push_notification_test` (or GET `/app/active_job_monitor`), then they are redirected (`302`) to
 the dashboard `/app/` and nothing runs. An admin (`can :manage, :all`, thecore_auth_commons) passes.
 
-**UIRA-011 `general_computation` touches only UserPreference.** *Today*: given an admin, when a JSON
-POST names `model: "User"` with `finders: {email: "admin2@example.com"}` and
-`fields: {admin: false, locale: "it"}`, then that user is updated (`admin` false, `locale` `"it"`) and
-the answer is `200 {"message":"User preference saved"}`: the model is `params[:model].camelize.constantize`
-and the attributes pass `params.permit!`. *Intended* (maintainer, 2026-12-12, [#26](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/26)): any model
-other than `UserPreference` is refused with `403` and nothing is read or written.
+**UIRA-011 `general_computation` touches only UserPreference.** Given an admin, when a JSON request names
+any model other than `UserPreference` (e.g. `model: "User"`, `finders: {email: "ann@example.com"}`,
+`fields: {admin: false, locale: "it"}`), then the answer is `403 {"message":"Forbidden"}` and nothing
+is read or written. Fixed after 3.10.1 ([#26](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/26)): before it, the model was
+`params[:model].camelize.constantize` and the attributes passed `params.permit!`, so that request turned
+off the admin's own admin flag and answered `200`.
 
-**UIRA-012 Unknown verbs and HTML requests.** *Today*: given an admin, when a JSON request carries a
-`verb` other than `upsert` or `load`, then the answer is `200 {"message":"No message"}` and nothing is
-read or written; the action accepts GET, POST, PUT, PATCH and DELETE; a non-JSON GET renders the empty
-"General Computation" page (`200`). *Intended* (maintainer, 2026-12-12, [#26](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/26)): any other verb
-answers `400 {"message":"Unknown verb"}`, and only GET and POST are routed; the HTML GET is unchanged.
+**UIRA-012 Unknown verbs and HTML requests.** Given an admin, when a JSON request carries a `verb`
+other than `upsert` or `load`, then the answer is `400 {"message":"Unknown verb"}` and nothing is read
+or written; PUT, PATCH and DELETE are not routed (`404`); a non-JSON GET renders the empty "General
+Computation" page (`200`). Fixed after 3.10.1 ([#26](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/26)): before it, an unknown verb answered
+`200 {"message":"No message"}` and the action accepted GET, POST, PUT, PATCH and DELETE.
 
 **UIRA-013 The jobs monitor embeds the background-jobs dashboard.** Given thecore_background_jobs with
 `monitor_path`, when an admin opens `/app/active_job_monitor`, then the page embeds an iframe whose `src`

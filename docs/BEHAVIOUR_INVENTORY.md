@@ -238,16 +238,17 @@ migrations, `test/support/rails_admin_request_tables.rb`).
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| UIRA-018 | data integrity | disputed: [#29](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/29) | |
+| UIRA-018 | data integrity | confirmed | `test/saved_filter_test.rb` |
 | UIRA-019 | security | disputed: [#30](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/30) | |
 | UIRA-020 | other | confirmed | |
 
-**UIRA-018 A saved filter needs a model, a name and a query.** Given a `SavedFilter` with no `name`
-and no `query_string`, when it is validated, then it is invalid with `Name can't be blank` and
-`Query string can't be blank`; two filters may share a name. *Today*: a filter with a name and a query
-but no `abstract_model_name` is valid (the validation names `model_name`, ActiveRecord's always-present
-`ActiveModel::Name`, since the column rename). *Intended* (maintainer, 2026-12-12, [#29](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/29)):
-it is invalid with `Abstract model name can't be blank`.
+**UIRA-018 A saved filter needs a model, a name and a query.** Given a `SavedFilter` with no
+`abstract_model_name`, when it is validated, then it is invalid with `Abstract model name can't be
+blank`; with no `name` and no `query_string` it is invalid with `Name can't be blank` and `Query
+string can't be blank`; two filters may share a name. Fixed after 3.10.1
+([#29](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/29)): before it, the
+validation named `model_name` (ActiveRecord's always-present `ActiveModel::Name`, since the column
+rename), so a filter without `abstract_model_name` was valid.
 
 **UIRA-019 Saved filters belong to their user.** A filter that has an owner is destroyed with its user
 (`dependent: :destroy`); the column is a nullable foreign key to `users`. *Today*: filters saved through

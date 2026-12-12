@@ -6,8 +6,8 @@
 
 The functional description of this ATOM and its test backlog (thecore ADR 0013). Entries are
 drafted and confirmed seam by seam with the `behaviour-inventory` skill (thecore-skills plugin);
-only `confirmed` entries drive `/tdd`, and test names start with the entry id (prefix `UIRA-`, to
-confirm with the first draft; the entries moved from thecore_settings keep their `SET-` ids).
+only `confirmed` entries drive `/tdd`, and test names start with the entry id (prefix `UIRA-`,
+confirmed 2026-12-12; the entries moved from thecore_settings keep their `SET-` ids).
 Inventory, tests and code change in the same commit.
 
 ## Settings RailsAdmin config
@@ -52,47 +52,28 @@ duplicate `(user_id, name)`; customer production databases not checked.
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| UIRA-001 | data integrity | proposed | |
-| UIRA-002 | data integrity | proposed | |
-| UIRA-003 | data integrity | proposed | |
-| UIRA-004 | data integrity | proposed | |
-| UIRA-005 | data integrity | proposed | |
-| UIRA-006 | host contract | proposed | existing, not id-named: `test/user_preference_json_attrs_test.rb` |
-| UIRA-007 | other | proposed | |
-| UIRA-008 | other | proposed | |
-| UIRA-009 | other | proposed | |
-
-**Open questions**
-
-1. **UIRA-002, the database does not enforce one name per user (#25).** (a) Add a unique index on
-   `[:user_id, :name]` (`if_not_exists: true`); the migration fails if a database already has
-   duplicates, and the host repairs them by hand. (b) The same index, but the migration first
-   deletes duplicates and keeps the row with the latest `updated_at`. (c) Keep it as it is (#25
-   closed as wontfix).
-2. **UIRA-001, uniqueness is case-sensitive.** (a) Keep it: names are generated
-   (`export_<ModelName>`), never typed by users. (b) Make it case-insensitive (validation and a
-   `lower(name)` index).
-3. **UIRA-009, saving the export defaults with no field selected fails with a 500.** (a) Refuse it
-   cleanly: 422 with `Error saving user preference: Value can't be blank` (the crash is
-   `result.errors` called on `false`). (b) Accept it and store `[]`: an empty selection is a valid
-   default. (c) Delete the stored preference, so the export screen goes back to no defaults.
-4. **UIRA-008, `user_id` comes from the browser.** Whoever may run `general_computation` can read
-   and overwrite any user's preference by sending another `user_id` (probe: an admin wrote user 4's
-   `export_User`), and the action accepts any model name with `params.permit!`. (a) File a security
-   bug now, in the Root actions seam: the action uses `current_user`'s id and accepts only
-   `UserPreference`. (b) Leave it to the Root actions seam draft. (c) Intended as written: only
-   admins run it, and admins may edit anything.
+| UIRA-001 | data integrity | confirmed | |
+| UIRA-002 | data integrity | disputed: [#25](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/25) | |
+| UIRA-003 | data integrity | confirmed | |
+| UIRA-004 | data integrity | confirmed | |
+| UIRA-005 | data integrity | confirmed | |
+| UIRA-006 | host contract | confirmed | existing, not id-named: `test/user_preference_json_attrs_test.rb` |
+| UIRA-007 | other | confirmed | |
+| UIRA-008 | security | disputed: [#26](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/26) | |
+| UIRA-009 | other | disputed: [#27](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/27) | |
 
 **UIRA-001 One preference per name per user.** Given user A has `export_User`, when another
 `export_User` is validated for user A, then it is invalid with `Name has already been taken`; for
 user B it is valid, and `EXPORT_USER` for user A is valid too (case-sensitive).
 
-**UIRA-002 The database allows duplicate names for a user.** Given the table as the migration
-creates it (non-unique indexes `index_user_preferences_on_name` and
-`index_user_preferences_on_user_id`, nothing unique), when a second `(user A, export_User)` row is
-written without validation (`insert_all`, or two concurrent saves that both pass UIRA-001), then
-both rows are stored and `UserPreference.where(user_id: A, name: "export_User").first` returns one of
-them with no defined order.
+**UIRA-002 The database allows only one row per name per user.** *Today*: the migration creates
+only non-unique indexes (`index_user_preferences_on_name`, `index_user_preferences_on_user_id`), so a
+second `(user A, export_User)` row written without validation (`insert_all`, or two concurrent saves
+that both pass UIRA-001) is stored, and `UserPreference.where(user_id: A, name: "export_User").first`
+returns one of the two with no defined order. *Intended* (maintainer, 2026-12-12, [#25](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/25)): a new
+migration deletes the duplicate `(user_id, name)` rows, keeping the one with the latest `updated_at`,
+then adds a unique index on `[:user_id, :name]` (`if_not_exists: true`); a second row for the same
+user and name is then refused by the database (`ActiveRecord::RecordNotUnique`).
 
 **UIRA-003 The name is required.** Given a preference whose name is `nil`, `""` or `" "`, when it
 is validated, then it is invalid with `Name can't be blank`.
@@ -115,19 +96,26 @@ ApplicationRecord default merged with `{}` (thecore_backend_commons 3.18.0:
 renders, then `UserPreference` is not listed (`visible false`; label `Registries`, icon
 `fa fa-file` if made visible), and the User form does not show the `user_preferences` field.
 
-**UIRA-008 The export screen saves and loads the default fields.** Given a signed-in user who may
-run `general_computation`, when the export screen posts `{verb: "upsert", model: "UserPreference",
-finders: {user_id: <id>, name: "export_User"}, fields: {value: ["schema_email"]}}` as JSON, then the
-response is `200 {"message":"User preference saved"}` and the row is created, or updated in place on
-the next save (still one row). A `load` GET with the same finders answers `200` with the row as
-`message`, or `404 {"message":"No message"}` when there is none. Both broadcast
+**UIRA-008 The export screen saves and loads the current user's default fields.** Given a signed-in
+user who may run `general_computation`, when the export screen posts `{verb: "upsert", model:
+"UserPreference", finders: {user_id: <id>, name: "export_User"}, fields: {value: ["schema_email"]}}`
+as JSON, then the response is `200 {"message":"User preference saved"}` and the row is created, or
+updated in place on the next save (still one row). A `load` GET with the same finders answers `200`
+with the row as `message`, or `404 {"message":"No message"}` when there is none. Both broadcast
 `{topic: :general_computation, status:, message:}` on the `messages` channel. In the Dummy app a
-non-admin is redirected (`302`) by the ability check.
+non-admin is redirected (`302`) by the ability check. *Today*: `user_id` is taken from the request
+and any model name is accepted with `params.permit!`, so the caller can read and write another
+user's preference (probe: an admin wrote user 4's `export_User`) or rows of any model. *Intended*
+(maintainer, 2026-12-12, [#26](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/26)): the action always uses `current_user`'s id and accepts only
+`UserPreference`; any other model is refused with `403` and nothing is read or written.
 
-**UIRA-009 Saving no fields fails with a 500.** Given the export screen with every field unchecked,
-when `Save Selected Fields as Default` posts `fields: {value: []}`, then the update fails UIRA-004,
-`general_computation` calls `errors` on `false`, and the response is `500` (the browser shows
-`Error saving default export fields.`).
+**UIRA-009 Saving no fields clears the defaults.** *Today*: given the export screen with every field
+unchecked, when `Save Selected Fields as Default` posts `fields: {value: []}`, then the update fails
+UIRA-004, `general_computation` calls `errors` on `false`, and the response is `500` (the browser
+shows `Error saving default export fields.`). *Intended* (maintainer, 2026-12-12, [#27](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/27)): the
+current user's `export_<ModelName>` preference is deleted and the response is `200
+{"message":"User preference saved"}` (also when there was none); a failed save answers `422` with
+the validation messages.
 
 ## Optional integrations
 

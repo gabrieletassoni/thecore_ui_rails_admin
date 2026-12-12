@@ -32,7 +32,7 @@ RailsAdmin::Config::Actions.add_action "save_filters", :base, :collection do
                 redirect_to back_or_index
             else
                 @query_string = query_string
-                @query_html = RailsAdminFilterControllerHelper.filters_html_list(@query_string, @abstract_model).html_safe
+                @query_html = RailsAdminFilterControllerHelper.filters_html_list(@query_string, @abstract_model) # escaped there (UIRA-023)
                 @model_name = @abstract_model
                 render :save_filters
             end

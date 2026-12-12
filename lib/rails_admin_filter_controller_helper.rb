@@ -1,4 +1,4 @@
-# app/helpers/rails_admin_filter_helper.rb
+# Human-readable preview of a RailsAdmin list's filters, for the save_filters action.
 module RailsAdminFilterControllerHelper
   def self.filters_html_list(query_string, model_name)
     params = Rack::Utils.parse_nested_query(query_string)

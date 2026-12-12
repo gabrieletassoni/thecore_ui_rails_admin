@@ -20,6 +20,18 @@ class SaveFiltersTest < ActionDispatch::IntegrationTest
 
   teardown { RailsAdmin::MainController.layout @original_layout }
 
+  # The user list's URL with +query+, as the browser sends it in the Referer.
+  def list_url(query = nil)
+    [rails_admin.index_url(model_name: "user"), query].compact.join("?")
+  end
+
+  # The preview of save_filters, as the admin's page shows it.
+  def preview_for(query)
+    get rails_admin.save_filters_path(model_name: "user"), headers: { "Referer" => list_url(query) }
+    assert_response :success
+    css_select("label[for=filter_query] + div").first.inner_html.strip
+  end
+
   test "opening save_filters without a Referer goes back to the list with a notice" do
     get rails_admin.save_filters_path(model_name: "user")
 
@@ -36,14 +48,14 @@ class SaveFiltersTest < ActionDispatch::IntegrationTest
   end
 
   test "opening save_filters from a list with no filters goes back to the list with a notice" do
-    get rails_admin.save_filters_path(model_name: "user"), headers: { "Referer" => rails_admin.index_url(model_name: "user") }
+    get rails_admin.save_filters_path(model_name: "user"), headers: { "Referer" => list_url }
 
     assert_redirected_to rails_admin.index_path(model_name: "user")
     assert_equal NOTHING_TO_SAVE, flash[:notice]
   end
 
   test "opening save_filters from a filtered list shows the form" do
-    get rails_admin.save_filters_path(model_name: "user"), headers: { "Referer" => "#{rails_admin.index_url(model_name: "user")}?#{FILTERS}" }
+    get rails_admin.save_filters_path(model_name: "user"), headers: { "Referer" => list_url(FILTERS) }
 
     assert_response :success
     assert_select "input[name=filter_name]"
@@ -52,7 +64,7 @@ class SaveFiltersTest < ActionDispatch::IntegrationTest
 
   test "saving from a filtered list stores that list's filters" do
     post rails_admin.save_filters_path(model_name: "user"), params: { filter_name: "Admins" },
-                                                            headers: { "Referer" => "#{rails_admin.index_url(model_name: "user")}?#{FILTERS}" }
+                                                            headers: { "Referer" => list_url(FILTERS) }
 
     assert_redirected_to rails_admin.index_path(model_name: "user")
     saved = SavedFilter.sole
@@ -67,13 +79,6 @@ class SaveFiltersTest < ActionDispatch::IntegrationTest
     assert_equal NOTHING_TO_SAVE, flash[:notice]
   end
 
-  # The preview of save_filters, as the admin's page shows it.
-  def preview_for(query)
-    get rails_admin.save_filters_path(model_name: "user"), headers: { "Referer" => "#{rails_admin.index_url(model_name: "user")}?#{query}" }
-    assert_response :success
-    css_select("label[for=filter_query] + div").first.inner_html.strip
-  end
-
   test "UIRA-023 HTML in a filter value is shown as text, never as markup" do
     preview = preview_for("f[email][1][o]=is&f[email][1][v]=#{CGI.escape("<img src=x onerror=alert(1)>")}")
 
@@ -82,17 +87,26 @@ class SaveFiltersTest < ActionDispatch::IntegrationTest
   end
 
   test "UIRA-023 HTML in a field name or an operator is shown as text too" do
-    preview = preview_for("f[#{CGI.escape("<b>x</b>")}][1][o]=#{CGI.escape("<i>op</i>")}&f[#{CGI.escape("<b>x</b>")}][1][v]=1")
+    field = CGI.escape("<b>x</b>")
+    preview = preview_for("f[#{field}][1][o]=#{CGI.escape("<i>op</i>")}&f[#{field}][1][v]=1")
 
-    assert_not_includes preview, "<b>"
-    assert_not_includes preview, "<i>"
-    assert_includes preview, "&lt;b&gt;"
-    assert_includes preview, "&lt;i&gt;"
+    assert_equal "&lt;b&gt;x&lt;/b&gt; &lt;i&gt;op&lt;/i&gt; 1", preview
   end
 
   test "UIRA-022 ordinary filters keep their readable preview, one condition per line" do
     preview = preview_for("#{FILTERS}&f[admin][2][o]=_discard&f[admin][2][v]=true")
 
     assert_equal "Email Like admin<br>Administrator? Discard Yes", preview
+  end
+
+  test "UIRA-022 arrays are joined, false reads No, and blank conditions are skipped" do
+    preview = preview_for("f[email][1][o]=like&f[email][1][v][]=a&f[email][1][v][]=b" \
+                          "&f[admin][2][o]=_discard&f[admin][2][v]=false&f[locale][3][o]=is&f[locale][3][v]=")
+
+    assert_equal "Email Like a, b<br>Administrator? Discard No", preview
+  end
+
+  test "UIRA-022 a list query without filters previews No filters to be saved" do
+    assert_equal "<p>No filters to be saved</p>", preview_for("sort=email")
   end
 end

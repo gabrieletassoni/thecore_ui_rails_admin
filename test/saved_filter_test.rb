@@ -25,8 +25,8 @@ class SavedFilterTest < ActiveSupport::TestCase
 
   test 'UIRA-018 two filters may share a name' do
     filter.save!
+    filter.save!
 
-    assert filter(abstract_model_name: 'Role').valid?
-    assert filter.valid?
+    assert_equal 2, SavedFilter.where(name: 'Admins').count
   end
 end

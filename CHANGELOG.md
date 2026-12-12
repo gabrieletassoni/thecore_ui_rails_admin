@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Removed
+- **The unregistered `import_users_from_ldap` member action** (#35): its `require` had been commented out, so it never reached the UI; its file, view, assets, precompile entry and locale keys are gone. `BackgroundLdapImportJob` stays in thecore_auth_commons.
+
 ### Fixed
 - **Changing your own password keeps you signed in** (#33, UIRA-029): Devise rotated the session, so the next page asked to sign in again; now the admin stays signed in. A malformed PATCH (no `user`, a `user` string, no password, a password that is not text) re-renders the form with `406` instead of a `500` or a false success (UIRA-055).
 - **Load filters works on namespaced models and deletes only by DELETE** (#32, UIRA-025, UIRA-026): a model like `thecore_settings~setting` listed no saved filter (and would have linked the wrong list); now it lists and opens them like `user`. A plain GET with `id_to_delete` deleted the filter, of any model; now only a DELETE deletes, and only a filter of the current model (another model's answers 404). After a delete the page redirects (303) to the load page with `Filter deleted!`: the old 200 answer is refused by Turbo, so the list did not refresh.

@@ -111,7 +111,6 @@ Layout/IndentationWidth:
     - 'lib/collection_actions/load_filters.rb'
     - 'lib/collection_actions/save_filters.rb'
     - 'lib/member_actions/change_password.rb'
-    - 'lib/member_actions/import_users_from_ldap.rb'
     - 'lib/root_actions/active_job_monitor.rb'
     - 'lib/root_actions/general_computation.rb'
     - 'lib/root_actions/push_notification_test.rb'
@@ -197,7 +196,6 @@ Layout/TrailingWhitespace:
     - 'lib/collection_actions/load_filters.rb'
     - 'lib/collection_actions/save_filters.rb'
     - 'lib/member_actions/change_password.rb'
-    - 'lib/member_actions/import_users_from_ldap.rb'
     - 'lib/root_actions/active_job_monitor.rb'
     - 'lib/root_actions/general_computation.rb'
 
@@ -438,7 +436,6 @@ Style/FrozenStringLiteralComment:
     - 'lib/collection_actions/load_filters.rb'
     - 'lib/collection_actions/save_filters.rb'
     - 'lib/member_actions/change_password.rb'
-    - 'lib/member_actions/import_users_from_ldap.rb'
     - 'lib/member_actions/test_ldap_server.rb'
     - 'lib/rails_admin_abstract_controller.rb'
     - 'lib/rails_admin_filter_controller_helper.rb'
@@ -556,7 +553,6 @@ Style/Proc:
 Style/RedundantConstantBase:
   Exclude:
     - 'lib/member_actions/change_password.rb'
-    - 'lib/member_actions/import_users_from_ldap.rb'
     - 'lib/member_actions/test_ldap_server.rb'
     - 'test/dummy/config/environments/production.rb'
 
@@ -629,7 +625,6 @@ Style/StringLiterals:
     - 'lib/collection_actions/load_filters.rb'
     - 'lib/collection_actions/save_filters.rb'
     - 'lib/member_actions/change_password.rb'
-    - 'lib/member_actions/import_users_from_ldap.rb'
     - 'lib/member_actions/test_ldap_server.rb'
     - 'lib/root_actions/active_job_monitor.rb'
     - 'lib/root_actions/general_computation.rb'

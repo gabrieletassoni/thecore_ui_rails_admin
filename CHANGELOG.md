@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [3.11.0] - 2026-12-12
 
 ### Removed
 - **The unregistered `import_users_from_ldap` member action** (#35): its `require` had been commented out, so it never reached the UI; its file, view, assets, precompile entry and locale keys are gone. `BackgroundLdapImportJob` stays in thecore_auth_commons.

@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 ### Fixed
-- **The LDAP server test shows the user's DN as written** (#34, UIRA-031): a DN with `'`, `&`, `<`, `>` or `"` was shown with literal HTML entities (`cn=O&#39;Brien`). The DN and attributes now reach the page as JSON data inserted as text.
+- **The LDAP server test shows the user's DN as written** (#34, UIRA-031): a DN with `'`, `&`, `<`, `>` or `"` was shown with literal HTML entities (`cn=O&#39;Brien`). The DN and attributes now reach the page as JSON data inserted as text, and a DN that is not valid UTF-8 no longer answers 500.
 - **Security: the Save filters preview escapes what it shows** (#31, UIRA-023). The preview is built from the Referer's query string, which any page linking to `/app/<model>/save_filters` controls, and was rendered as raw HTML (reflected XSS). Field names, operators and values are now escaped; the readable preview is unchanged.
 - **Security: `general_computation` reads and writes only the signed-in user's own `UserPreference`** (#26, UIRA-008, UIRA-011, UIRA-012). Before, it upserted any model the request named with every attribute (`params.permit!`), and took `user_id` from the browser: any user allowed to run it could change other users' records, an admin could even turn off an admin flag. Now any other model answers `403`, only `value` is written, the request's `user_id` is ignored, an unknown verb answers `400`, and only GET and POST are routed. The export screen works as before.
 - **One preference per name per user, enforced by the database** (#25, UIRA-002): a new migration deletes duplicate `user_preferences` rows for the same `user_id` and `name`, keeping the most recently updated one, then adds a unique index on `[user_id, name]` (`if_not_exists`). Run `db:migrate` on the host.

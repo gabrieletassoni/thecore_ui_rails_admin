@@ -32,23 +32,16 @@ RailsAdmin::Config::Actions.add_action "test_ldap_server", :base, :member do
               password: params[:password],
             )
             @ldap_user = authenticator.auth_on_single_server(@ldap)
+            # LDAP answers binary strings: shown as UTF-8, invalid bytes replaced by U+FFFD (UIRA-031).
+            as_utf8 = lambda do |v|
+              v.to_s.dup.force_encoding("UTF-8").encode("UTF-8", invalid: :replace, undef: :replace, replace: "�")
+            end
             @ldap_attributes = {}
 
             if @ldap_user.present?
+              @ldap_dn = as_utf8.call(@ldap_user.dn)
               @ldap_user.each_attribute do |key, values|
-                safe_values = values.map do |v|
-                  s = v.to_s
-
-                  # 1. Declare UTF-8
-                  s.force_encoding("UTF-8")
-
-                  # 2. Replace invalid / undefined bytes
-                  s.encode!("UTF-8", invalid: :replace, undef: :replace, replace: "�")
-
-                  s
-                end
-
-                @ldap_attributes[key] = safe_values
+                @ldap_attributes[key] = values.map(&as_utf8)
               end
               Rails.logger.debug("LDAP Test: Authentication result for user #{params[:email]}: #{@ldap_user.inspect}")
 

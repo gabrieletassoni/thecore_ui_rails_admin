@@ -349,11 +349,11 @@ password.
 succeeded, when an admin POSTs `email` and `password` by XHR, then the answer adds whether that user
 authenticated (`warning` if not) and, if so, shows the user's DN and attributes exactly as LDAP returns
 them, as text (a DN `cn=O'Brien & <Co>,dc=example,dc=com` reads so; a value `<img src=x onerror=alert(1)>`
-shows literally; invalid UTF-8 replaced by `�`); a server whose test failed never tries the user; an
-LDAP or connection error while authenticating is shown as danger with its message, no `500` and no
-user. Fixed after 3.10.1 ([#34](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/34)):
-before it, the DN was shown with literal HTML entities (`cn=O&#39;Brien`). The attributes were never
-inserted as markup: ERB HTML-escaped them (the audit entry had read the template wrongly).
+shows literally; invalid UTF-8 in the DN or a value replaced by `�`, never a `500`); a server whose
+test failed never tries the user; an LDAP or connection error while authenticating is shown as danger
+with its message, no `500` and no user. Fixed after 3.10.1 ([#34](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/34)):
+before it, the DN was shown with literal HTML entities (`cn=O&#39;Brien`) and a DN that was not
+valid UTF-8 answered `500`.
 
 ## Abilities
 

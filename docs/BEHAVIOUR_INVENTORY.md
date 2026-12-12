@@ -352,10 +352,11 @@ may open `load_filters` deleted any filter.
 The RailsAdmin member actions this gem ships in `lib/member_actions/`: `change_password` (GET/PATCH,
 shown on `User` rows, view `change_password.html.erb`) and `test_ldap_server` (GET/POST, shown on
 `LdapServer` rows, views `test_ldap_server.html.erb` and `.js.erb`), both required from
-`config/initializers/after_initialize.rb`; and `import_users_from_ldap` (GET, `LdapServer` rows,
-enqueues `BackgroundLdapImportJob`, flashes `✅ Avviato l'import in background degli utenti da <host>`),
-whose `require` is commented out ("a bit risky to have it in the UI"): it is not registered, so its file,
-view and assets ship unused, and are to be deleted with no entry ([#35](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/35), maintainer 2026-12-12). Authorization is RailsAdmin's per action and object (admins pass, UIRA-010).
+`config/initializers/after_initialize.rb`. The unregistered `import_users_from_ldap` action (its
+`require` was commented out as "a bit risky to have it in the UI") was removed after 3.10.1 with its
+view, assets and locale keys, and had no entry
+([#35](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/35); `BackgroundLdapImportJob`
+stays in thecore_auth_commons). Authorization is RailsAdmin's per action and object (admins pass, UIRA-010).
 `LdapServer#test_connection` and `Ldap::Authenticator#auth_on_single_server` come from
 thecore_auth_commons (in the closure, >= 3.6.5). No caller outside this ATOM. Probed 2026-12-12 in the
 Dummy app on PostgreSQL (password length 6..128 there; the host's Devise config decides it).

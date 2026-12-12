@@ -82,10 +82,6 @@ en:
         title: General Computation
         breadcrumb: General Computation
         menu: General Computation
-      import_users_from_ldap:
-        title: Import Users from LDAP
-        breadcrumb: Import Users from LDAP
-        menu: Import Users from LDAP
     scopes:
       _all: All
     flash:

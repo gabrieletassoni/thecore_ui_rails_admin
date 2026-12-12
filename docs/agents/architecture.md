@@ -144,9 +144,6 @@ Registered via `RailsAdmin::Config::Actions.add_action "<name>", :base, :root`, 
   successful server test; a `Net::LDAP::Error` or `SystemCallError` (net-ldap's bare
   `Errno::ECONNREFUSED`) there is rescued, anything else is not
   (thecore_ui_rails_admin#17, `test/member_actions/test_ldap_server_test.rb`).
-- **`import_users_from_ldap.rb`** (member) — present but **not required** from
-  `after_initialize.rb` (commented out) — "a bit risky to have it in the UI" per the comment
-  there; re-enable deliberately if needed.
 - **`save_filters.rb`/`load_filters.rb`** (collection) — persist/restore a RailsAdmin index
   filter set per user/model (`SavedFilter`). `save_filters` takes the filters from the Referer's
   query string; without one (no Referer, a malformed one, or a list with no filters) GET and POST

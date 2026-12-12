@@ -82,10 +82,6 @@ it:
         title: Calcolo Generale
         breadcrumb: Calcolo Generale
         menu: Calcolo Generale
-      import_users_from_ldap:
-        title: Importa Utenti da LDAP
-        breadcrumb: Importa Utenti da LDAP
-        menu: Importa Utenti da LDAP
     scopes:
       _all: Tutti
     flash:

@@ -152,7 +152,9 @@ Registered via `RailsAdmin::Config::Actions.add_action "<name>", :base, :root`, 
   (MyTask Odoo #6256, `test/collection_actions/save_filters_test.rb`). A saved filter belongs to
   the user who saved it; `load_filters` lists the user's own plus the ownerless (shared, older)
   ones, and deletes only a user's own, a shared one only for an admin (`SavedFilter.visible_to`,
-  `.deletable_by`; UIRA-019, UIRA-053, UIRA-054, #30).
+  `.deletable_by`; UIRA-019, UIRA-053, UIRA-054, #30). `load_filters` finds the current abstract
+  model's filters (namespaced models included) and deletes only on a DELETE, only within that model
+  (UIRA-025, UIRA-026, #32).
 
 ## Controller concerns
 

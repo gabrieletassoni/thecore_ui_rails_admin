@@ -277,8 +277,8 @@ outside this ATOM (see SavedFilter model). Which filters are listed and deletabl
 | UIRA-022 | other | confirmed | `test/collection_actions/save_filters_test.rb` |
 | UIRA-023 | security | confirmed | `test/collection_actions/save_filters_test.rb` |
 | UIRA-024 | data integrity | confirmed | existing, not id-named: `test/collection_actions/save_filters_test.rb` |
-| UIRA-025 | other | disputed: [#32](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/32) | |
-| UIRA-026 | data integrity | disputed: [#32](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/32) | |
+| UIRA-025 | other | confirmed | `test/collection_actions/load_filters_test.rb` |
+| UIRA-026 | data integrity | confirmed | `test/collection_actions/load_filters_test.rb` |
 | UIRA-053 | security | confirmed | `test/collection_actions/load_filters_test.rb` |
 | UIRA-054 | security | confirmed | `test/collection_actions/load_filters_test.rb` |
 
@@ -309,21 +309,24 @@ owner (UIRA-019), and the admin is redirected to `/app/user` with `Filter saved!
 `filter_name` stores nothing and goes back to the Referer with `Validation Error: Name can't be
 blank`; the same name again stores a second filter.
 
-**UIRA-025 The load page links the model's saved filters.** Given two filters saved on `user` that
-an admin may see (UIRA-053), when they open `/app/user/load_filters`, then both are listed by name,
-each with a link to `/app/user?<query_string>` and, where the admin may delete it (UIRA-054), a delete
-link `/app/user/load_filters?id_to_delete=<id>`. *Today*: for a
-namespaced model (`thecore_settings~setting`) the list is always empty (lookup by
-`params[:model_name].classify`, link by `abstract_model_name.underscore`). *Intended* (maintainer,
-2026-12-12, [#32](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/32)): namespaced models list and link their filters through the current
-abstract model, like `user`.
+**UIRA-025 The load page links the model's saved filters.** Given filters saved on `user` that an
+admin may see (UIRA-053), when they open `/app/user/load_filters`, then they are listed by name, each
+with a link to `/app/user?<query_string>` and, where the admin may delete it (UIRA-054), a delete link
+`/app/user/load_filters?id_to_delete=<id>`. A namespaced model works the same: a filter saved on
+`thecore_settings~setting` (stored as `ThecoreSettings::Setting`) is listed on
+`/app/thecore_settings~setting/load_filters` and links to `/app/thecore_settings~setting?<query_string>`.
+Fixed after 3.10.1 ([#32](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/32)):
+before it, a namespaced model's list was always empty (lookup by `params[:model_name].classify`) and
+its link would have pointed at `thecore_settings/setting`.
 
-**UIRA-026 Deleting a saved filter.** *Today*: given a filter the user may delete (UIRA-054), when
-`load_filters` is requested with `id_to_delete=<id>` by GET or DELETE, then that filter is destroyed
-whatever its model, `Filter deleted!` is flashed and the page lists the remaining filters of the
-current model; an unknown id answers `404`. *Intended* (maintainer, 2026-12-12,
-[#32](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/32)): only a DELETE deletes, and only a filter of the current model; a GET with
-`id_to_delete` deletes nothing and lists.
+**UIRA-026 Only a DELETE deletes, and only within the current model.** Given a filter the user may
+delete (UIRA-054), when `load_filters` gets `DELETE ...?id_to_delete=<id>` on that filter's model,
+then the filter is destroyed, `Filter deleted!` is shown and the page lists the remaining filters. A
+GET with `id_to_delete` deletes nothing and just lists; a DELETE of a filter of another model (`Role`'s
+from `/app/user/load_filters`) answers `404` and deletes nothing. The delete link sends the DELETE
+through rails-ujs (`data-method="delete"`), which RailsAdmin 3's layout loads and starts. Fixed after
+3.10.1 ([#32](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/32)): before it, any
+request with `id_to_delete`, a plain GET included, destroyed that filter whatever its model.
 
 **UIRA-053 The load page lists the user's own filters and the shared ones.** Given admin ann's
 `Mine`, bob's `Bob's` and an ownerless `Shared` (saved before owners existed, UIRA-019), all on

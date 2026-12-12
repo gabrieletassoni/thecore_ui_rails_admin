@@ -9,7 +9,7 @@
       <% @saved_filters.each do |filter| %>
         <li class="list-group-item">
           <%= filter.name %>
-          <a href="<%= index_path(model_name: filter.abstract_model_name.underscore) %>?<%= filter.query_string %>" class="float-right">
+          <a href="<%= index_path(model_name: @abstract_model.to_param) %>?<%= filter.query_string %>" class="float-right">
             <i class="fas fa-filter"></i> 
           </a>
           <% if @deletable_filter_ids.include?(filter.id) %>

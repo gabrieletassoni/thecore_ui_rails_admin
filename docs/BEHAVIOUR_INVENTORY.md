@@ -2,7 +2,7 @@
 
 - **ATOM**: thecore_ui_rails_admin, release line 3 (3.10.0)
 - **Last full audit**: none
-- **Seams**: [Settings RailsAdmin config](#settings-railsadmin-config) · [Wiring hub](#wiring-hub) · [Per-model RailsAdmin concerns and default navigation](#per-model-railsadmin-concerns-and-default-navigation) · [Root actions](#root-actions) · [Member actions](#member-actions) · [Collection actions](#collection-actions) · [Abilities](#abilities) · [Export and bulk delete concerns](#export-and-bulk-delete-concerns) · [UserPreference model](#userpreference-model) · [SavedFilter model](#savedfilter-model) · Layouts and assets (not drafted)
+- **Seams**: [Settings RailsAdmin config](#settings-railsadmin-config) · [Wiring hub](#wiring-hub) · [Per-model RailsAdmin concerns and default navigation](#per-model-railsadmin-concerns-and-default-navigation) · [Root actions](#root-actions) · [Member actions](#member-actions) · [Collection actions](#collection-actions) · [Abilities](#abilities) · [Export and bulk delete concerns](#export-and-bulk-delete-concerns) · [UserPreference model](#userpreference-model) · [SavedFilter model](#savedfilter-model) · [Layouts and assets](#layouts-and-assets)
 
 The functional description of this ATOM and its test backlog (thecore ADR 0013). Entries are
 drafted and confirmed seam by seam with the `behaviour-inventory` skill (thecore-skills plugin);
@@ -496,6 +496,54 @@ listed in `Settings` (icon `fas fa-users`) with fields `name` and `permissions` 
 **UIRA-044 Push subscriptions hide their keys.** Given RailsAdmin, then `PushSubscriber` is listed under
 `Push Notifications` (icon `fa fa-bell`) with `p256dh`, `auth`, `created_at` and `updated_at` hidden;
 `PushMessage` sits under `PushSubscriber` (icon `fa fa-envelope`) with its timestamps hidden.
+
+## Layouts and assets
+
+The RailsAdmin layout and views this gem overrides, and its front-end assets:
+`app/views/layouts/rails_admin/application.html.erb` and `_controller_assets.html.erb`,
+`app/views/rails_admin/main/dashboard.html.erb`, `_dashboard_block.html.erb`, `_form_boolean.html.erb`;
+`app/assets/javascripts/rails_admin/custom/ui.js.erb` (with `thecore_ui_commons` and `channels/index`),
+the `rails_admin/custom/*.scss` theme and `devise/custom/sessions.scss`, and the precompile list in
+`config/initializers/assets.rb`. Read from the code only: the Dummy app has no asset pipeline and renders
+the inner `rails_admin/content` layout (`docs/agents/test-infrastructure.md`). Every release/3 host uses
+`asset_source :sprockets`. The export screen's default-fields script is UIRA-008/UIRA-009.
+
+| id | risk | status | test |
+| --- | --- | --- | --- |
+| UIRA-045 | host contract | proposed | |
+| UIRA-046 | host contract | proposed | |
+| UIRA-047 | other | proposed | |
+| UIRA-048 | other | proposed | |
+| UIRA-049 | other | proposed | |
+
+**Open questions**
+
+1. **UIRA-048, every page logs the URL to the browser console**, component by component (protocol,
+   username, password, host, path, every query parameter). (a) Remove the debug logging. (b) Keep it.
+
+**UIRA-045 The RailsAdmin layout.** Given any RailsAdmin page, then `<html lang>` is the current locale,
+the head carries `<meta name="current-user-id" content="<current user id>">`, and the stylesheet and
+script named `<controller>_<action>` are loaded for the asset source in use when they exist (a missing
+one is skipped); an unknown `asset_source` raises `Unknown asset_source: <value>`.
+
+**UIRA-046 The navbar shows the host's logo.** Given a host that provides `app_logo.svg` in its assets,
+then every RailsAdmin page shows it before the brand name (`img.navbar-brand-logo`, alt
+`Customer Logo`), once.
+
+**UIRA-047 The dashboard shows one box per readable model.** Given the dashboard, then it shows a box
+linking to each model list the user may `index`, labelled with the plural name and the model's
+navigation icon (`file` when none), colours cycling `first`, `second`, `third`, `fourth`; when the
+setting `models_in_dashboard` is not blank, only the models it names (comma-separated, spaces ignored).
+The history block appears when an auditing adapter is configured and the user may see the history.
+
+**UIRA-048 List page helpers.** Given a model list, then the "Export all" link asks
+`I18n.t(:are_you_sure)` before following, and the Save filters link carries the list's current query
+string. Every page also logs the current URL's parts to the browser console.
+
+**UIRA-049 Boolean fields are button groups.** Given a boolean field in a RailsAdmin form, then it
+renders as radio buttons styled as a button group: Yes (`btn-outline-success`) and No
+(`btn-outline-danger`), plus an empty choice (`btn-outline-secondary`) when the column is nullable; the
+current value is checked.
 
 ## Optional integrations
 

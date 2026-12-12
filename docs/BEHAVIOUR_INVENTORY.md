@@ -586,7 +586,7 @@ the inner `rails_admin/content` layout (`docs/agents/test-infrastructure.md`). E
 | UIRA-045 | host contract | confirmed | |
 | UIRA-046 | host contract | confirmed | |
 | UIRA-047 | other | confirmed | |
-| UIRA-048 | other | disputed: [#38](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/38) | |
+| UIRA-048 | other | confirmed | `test/assets/ui_js_test.rb` |
 | UIRA-049 | other | confirmed | |
 
 **UIRA-045 The RailsAdmin layout.** Given any RailsAdmin page, then `<html lang>` is the current locale,
@@ -606,8 +606,9 @@ The history block appears when an auditing adapter is configured and the user ma
 
 **UIRA-048 List page helpers.** Given a model list, then the "Export all" link asks
 `I18n.t(:are_you_sure)` before following, and the Save filters link carries the list's current query
-string. *Today*: every page also logs the current URL's parts (username and password included) to
-the browser console. *Intended* (maintainer, 2026-12-12, [#38](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/38)): no debug logging.
+string; the page script writes nothing to the browser console log (only a failed export-defaults save
+calls `console.error`). Fixed after 3.10.1 ([#38](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/38)):
+before it, every page logged the current URL's parts (username and password included) to the console.
 
 **UIRA-049 Boolean fields are button groups.** Given a boolean field in a RailsAdmin form, then it
 renders as radio buttons styled as a button group: Yes (`btn-outline-success`) and No

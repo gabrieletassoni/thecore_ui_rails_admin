@@ -49,7 +49,7 @@ module GeneralComputationRequests
         headers: ACCEPT_JSON
   end
 
-  def values_of(user)
+  def export_user_values(user)
     UserPreference.where(user: user, name: 'export_User').pluck(:value)
   end
 end

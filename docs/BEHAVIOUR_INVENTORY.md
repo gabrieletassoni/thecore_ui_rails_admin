@@ -62,6 +62,8 @@ duplicate `(user_id, name)`; customer production databases not checked.
 | UIRA-007 | other | confirmed | |
 | UIRA-008 | security | confirmed | `test/root_actions/general_computation_test.rb` |
 | UIRA-009 | other | confirmed | `test/root_actions/general_computation_upsert_test.rb` |
+| UIRA-051 | other | confirmed | `test/root_actions/general_computation_upsert_test.rb` |
+| UIRA-052 | other | confirmed | `test/root_actions/general_computation_upsert_test.rb` |
 
 **UIRA-001 One preference per name per user.** Given user A has `export_User`, when another
 `export_User` is validated for user A, then it is invalid with `Name has already been taken`; for
@@ -113,14 +115,24 @@ app a non-admin is redirected (`302`) by the ability check. Fixed after
 could read and overwrite another user's preference.
 
 **UIRA-009 Saving no fields clears the defaults.** Given the export screen with every field unchecked,
-when `Save Selected Fields as Default` posts `fields: {value: []}`, then the signed-in user's
-`export_<ModelName>` preference is deleted (another user's stays) and the answer is `200
-{"message":"User preference saved"}`, also when there was none. An upsert that fails validation (a
-`value` that is not a list or holds an object, no `fields`, no `finders[name]`) answers `422` with
-`Error saving user preference: <messages>` (`Value can't be blank`, `Name can't be blank`) and writes
-nothing; `fields` or `finders` that are not an object answer `400 {"message":"Malformed request"}`.
-Fixed after 3.10.1 ([#27](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/27)):
-before it, each of these answered `500` (the browser showed `Error saving default export fields.`).
+when `Save Selected Fields as Default` posts `fields: {value: []}` (or `[null]`, which Rails reads as
+`[]`) with `finders[name]` `export_User`, then the signed-in user's `export_User` preference is deleted
+(another user's stays) and the answer is `200 {"message":"User preference saved"}`, also when there
+was none. Fixed after 3.10.1 ([#27](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/27)):
+before it, the answer was `500` (the browser showed `Error saving default export fields.`).
+
+**UIRA-051 A failed save answers 422.** Given a signed-in admin, when an upsert carries a `value` that
+is not a list or holds an object, no `fields`, or no `finders[name]` (also with `value: []`), then the
+answer is `422 {"message":"Error saving user preference: <messages>"}` (`Value can't be blank`,
+`Name can't be blank`) and nothing is written or deleted. Fixed after 3.10.1
+([#27](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/27)): before it, each answered
+`500`, and a `value: []` without a name would have deleted rows.
+
+**UIRA-052 A malformed request answers 400.** Given a signed-in admin, when an upsert or a load sends
+`fields` or `finders` that are not an object, or a `finders[name]` that is not text (`{a: 1}`), then
+the answer is `400 {"message":"Malformed request"}` and nothing is read or written. Fixed after 3.10.1
+([#27](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/27)): before it, each answered
+`500`.
 
 ## Root actions
 

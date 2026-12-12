@@ -15,8 +15,8 @@ class GeneralComputationActionTest < ActionDispatch::IntegrationTest
 
     assert_response :ok
     assert_equal({ 'message' => 'User preference saved' }, response.parsed_body)
-    assert_equal [['schema_email']], values_of(@ann)
-    assert_empty values_of(@bob)
+    assert_equal [['schema_email']], export_user_values(@ann)
+    assert_empty export_user_values(@bob)
   end
 
   test 'UIRA-008 a second upsert updates the same row, and only its value' do
@@ -24,7 +24,7 @@ class GeneralComputationActionTest < ActionDispatch::IntegrationTest
     post_upsert({ name: 'export_User' }, { value: ['schema_name'], user_id: @bob.id, name: 'export_Role' })
 
     assert_response :ok
-    assert_equal [['schema_name']], values_of(@ann)
+    assert_equal [['schema_name']], export_user_values(@ann)
     assert_equal 1, UserPreference.count
   end
 
@@ -72,7 +72,7 @@ class GeneralComputationActionTest < ActionDispatch::IntegrationTest
 
     assert_response :bad_request
     assert_equal({ 'message' => 'Unknown verb' }, response.parsed_body)
-    assert_equal [['schema_email']], values_of(@ann)
+    assert_equal [['schema_email']], export_user_values(@ann)
   end
 
   test 'UIRA-012 only GET and POST reach the action' do

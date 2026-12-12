@@ -28,20 +28,29 @@ RailsAdmin::Config::Actions.add_action "general_computation", :base, :root do
                 render json: { message: "Forbidden" }.to_json, status: :forbidden
                 next
             end
-            # finders and fields are objects, or absent (UIRA-009, #27).
+            # finders and fields are objects and the name is text, or absent (UIRA-052, #27).
             finders, fields = params.values_at(:finders, :fields)
-            unless [finders, fields].all? { |part| part.nil? || part.is_a?(ActionController::Parameters) }
+            name = finders[:name] if finders.is_a?(ActionController::Parameters)
+            unless [finders, fields].all? { |part| part.nil? || part.is_a?(ActionController::Parameters) } &&
+                   (name.nil? || name.is_a?(String))
                 render json: { message: "Malformed request" }.to_json, status: :bad_request
                 next
             end
-            preferences = UserPreference.where(user: current_user, name: finders&.dig(:name))
+            preferences = UserPreference.where(user: current_user, name: name)
             case params[:verb]
             when "upsert"
                 value = fields&.permit(value: [])&.dig(:value)
                 preference = preferences.first_or_initialize
-                # No field selected means no defaults (UIRA-009, #27).
-                preferences.delete_all if value == []
-                if value == [] || preference.update(value: value)
+                if value != []
+                    preference.update(value: value)
+                elsif name.blank?
+                    preference.errors.add(:name, :blank)
+                else
+                    # No field selected means no defaults (UIRA-009, #27).
+                    preferences.delete_all
+                end
+                # A failed save answers 422 with the validation messages (UIRA-051, #27).
+                if preference.errors.empty?
                     status = 200
                     message = "User preference saved"
                 else

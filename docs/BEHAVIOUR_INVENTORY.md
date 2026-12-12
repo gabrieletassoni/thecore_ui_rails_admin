@@ -1,6 +1,6 @@
 # Behaviour inventory: thecore_ui_rails_admin
 
-- **ATOM**: thecore_ui_rails_admin, release line 3 (3.11.0)
+- **ATOM**: thecore_ui_rails_admin, release line 3 (3.12.0)
 - **Last full audit**: 2026-12-12
 - **Seams**: [Settings RailsAdmin config](#settings-railsadmin-config) · [Wiring hub](#wiring-hub) · [Per-model RailsAdmin concerns and default navigation](#per-model-railsadmin-concerns-and-default-navigation) · [Root actions](#root-actions) · [Member actions](#member-actions) · [Collection actions](#collection-actions) · [Abilities](#abilities) · [Export and bulk delete concerns](#export-and-bulk-delete-concerns) · [UserPreference model](#userpreference-model) · [SavedFilter model](#savedfilter-model) · [Layouts and assets](#layouts-and-assets)
 
@@ -284,6 +284,7 @@ the gem sources; the tests render the inner content layout).
 | UIRA-026 | data integrity | confirmed | `test/collection_actions/load_filters_model_test.rb` |
 | UIRA-053 | security | confirmed | `test/collection_actions/load_filters_test.rb` |
 | UIRA-054 | security | confirmed | `test/collection_actions/load_filters_test.rb` |
+| UIRA-058 | security | confirmed | `test/collection_actions/import_ldap_users_test.rb` |
 
 **UIRA-021 Nothing to save goes back to the list.** Given a signed-in admin, when they open or POST
 `/app/user/save_filters` with no Referer, a malformed one, or a Referer without a query string, then
@@ -346,6 +347,13 @@ unknown id, answers `404` and deletes nothing. The delete link shows only on the
 delete: ann sees it on `Mine` and `Shared`, bob only on `Bob's`. Fixed in 3.11.0
 ([#30](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/30)): before it, any user who
 may open `load_filters` deleted any filter.
+
+**UIRA-058 Import LDAP users now.** Given the LDAP servers list, when a user with the ability opens
+`import_ldap_users`, then a page says what the import does with an `Import now` button; its POST
+enqueues thecore_auth_commons' `BackgroundLdapImportJob` and answers `303` to the list with
+`LDAP import queued: follow it in Jobs`; on any other model the action answers `404`; a user without
+the ability is refused like every action (UIRA-036) and nothing is enqueued. New in 3.12.0
+([#42](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/42), pair of thecore_auth_commons AUTH-081).
 
 ## Member actions
 
@@ -489,6 +497,7 @@ see Optional integrations): `ApplicationController`, `User` (with `locale`), `Ab
 | UIRA-038 | host contract | confirmed | `test/sign_in_landing_test.rb` |
 | UIRA-039 | host contract | confirmed | `test/main_app_name_test.rb` |
 | UIRA-040 | other | confirmed | existing, not id-named: `test/solid_models_hidden_test.rb`, `test/used_token_hidden_test.rb` |
+| UIRA-056 | security | confirmed | `test/otp_challenge_hidden_test.rb` |
 
 **UIRA-035 Every RailsAdmin page needs a signed-in user.** Given no session, when any RailsAdmin page
 is requested (`/app/`, `/app/user`), then the answer redirects (`302`) to `/users/sign_in` and the page
@@ -526,6 +535,10 @@ it, without both the name was `nil` (blank), and an unreadable setting gave `The
 Solid Cable model (when those gems are loaded) are excluded, the other models stay listed; gravatars
 are off and `display_name` is the first label method (then `name`, `title`).
 
+**UIRA-056 RailsAdmin hides the OTP challenges.** Given the RailsAdmin config, then `OtpChallenge`
+(thecore_auth_commons' email one-time codes) is excluded by name and not listed. New in 3.12.0
+([#40](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/40)): the maintainer's rule, technical tables nobody administers stay out of the menu.
+
 ## Per-model RailsAdmin concerns and default navigation
 
 The RailsAdmin configuration this gem injects onto models defined elsewhere, from
@@ -543,9 +556,10 @@ ids, so a probe of the visible fields says nothing about a host. Each concern fi
 | id | risk | status | test |
 | --- | --- | --- | --- |
 | UIRA-041 | host contract | confirmed | existing, not id-named: `test/thecore_ui_rails_admin_test.rb` |
-| UIRA-042 | security | confirmed | |
+| UIRA-042 | security | confirmed | `test/ldap_server_rails_admin_test.rb` (3.12.0 fields only) |
 | UIRA-043 | other | confirmed | |
 | UIRA-044 | security | confirmed | |
+| UIRA-057 | security | confirmed | `test/ldap_server_rails_admin_test.rb` |
 
 **UIRA-041 Every model gets a default menu group and icon.** Given a model with no RailsAdmin concern
 of its own, then it is listed under `Registries` (`admin.registries.label`) with the icon `fa fa-table`;
@@ -555,7 +569,9 @@ config, which win over the default.
 **UIRA-042 The User form never exposes credentials or tracking.** Given the User model in RailsAdmin,
 then it is in the `Settings` group under `Role` with the icon `fa fa-user-circle`; `id`,
 `remember_created_at`, `sign_in_count`, the current/last sign-in times and IPs, `lock_version`,
-`role_users`, `saved_filters` and `user_preferences` are hidden; `auth_source` is read-only. On create,
+`role_users`, `saved_filters` and `user_preferences` are hidden; `auth_source` is read-only; since
+3.12.0 the OAuth identity `oauth_provider` and `oauth_uid` are hidden and `admin_granted_by_ldap`,
+`locked_by_ldap` read-only (thecore_auth_commons 3.16.0's columns). On create,
 `password` and `password_confirmation` are required, the password help reads `Required. Length of
 <min>-<max>.` from `User.password_length`; on edit both are hidden (passwords change only through
 UIRA-027).
@@ -570,6 +586,14 @@ listed in `Settings` (icon `fas fa-users`) with fields `name` and `permissions` 
 **UIRA-044 Push subscriptions hide their keys.** Given RailsAdmin, then `PushSubscriber` is listed under
 `Push Notifications` (icon `fa fa-bell`) with `p256dh`, `auth`, `created_at` and `updated_at` hidden;
 `PushMessage` sits under `PushSubscriber` (icon `fa fa-envelope`) with its timestamps hidden.
+
+**UIRA-057 LdapServer in RailsAdmin.** Given RailsAdmin, then `LdapServer` is listed in `Settings` with
+the icon `fa fa-passport`; `admin_password` is a password field (empty in the edit form, a blank
+submit keeps the stored value); `transport` is a choice of thecore_auth_commons' transports with their
+translated labels (`plain` → `LDAP in clear (e.g. 389)` / `LDAP in chiaro (es. 389)`, …);
+`ca_certificate` is a text area; `use_ssl` is hidden. New in 3.12.0 ([#41](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/41)): moved from
+thecore_auth_commons' `RailsAdmin::LdapServer` (its #45, ADR 0014 kind A) and requires
+thecore_auth_commons >= 3.16.0.
 
 ## Layouts and assets
 

@@ -73,6 +73,20 @@ module ThecoreUiRailsAdminUserConcern
       configure :auth_source do
         read_only true
       end
+      # thecore_auth_commons >= 3.16.0 bookkeeping (UIRA-042): the OAuth identity is technical and
+      # hidden; what LDAP gave or locked is shown, never edited by hand.
+      configure :oauth_provider do
+        hide
+      end
+      configure :oauth_uid do
+        hide
+      end
+      configure :admin_granted_by_ldap do
+        read_only true
+      end
+      configure :locked_by_ldap do
+        read_only true
+      end
 
       update do
         configure :password do

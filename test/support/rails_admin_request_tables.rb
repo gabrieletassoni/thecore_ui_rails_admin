@@ -20,6 +20,11 @@ ActiveRecord::Base.connection.create_table(:users, force: true) do |t|
   # unconditional `Permission.joins(roles: :users)` lookup has something to query).
   # A non-admin gets only the gem abilities (e.g. no :create on User).
   t.boolean :admin, default: false
+  # thecore_auth_commons 3.16.0 bookkeeping (AUTH-070, AUTH-084, AUTH-096), configured by UIRA-042
+  t.string :oauth_provider
+  t.string :oauth_uid
+  t.boolean :admin_granted_by_ldap, default: false, null: false
+  t.boolean :locked_by_ldap, default: false, null: false
 end
 
 %i[permissions permission_roles roles role_users].each do |table_name|
@@ -78,6 +83,8 @@ ActiveRecord::Base.connection.create_table(:ldap_servers, force: true) do |t|
   t.string :surname
   t.string :phone
   t.string :code
+  t.string :transport, null: false, default: "plain" # thecore_auth_commons 3.16.0 (AUTH-078)
+  t.text :ca_certificate
   t.timestamps
 end
 

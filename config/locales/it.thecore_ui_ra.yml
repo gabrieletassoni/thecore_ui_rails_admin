@@ -19,6 +19,13 @@ it:
       root_navigation: Operazioni
       reset_filters: Rimuovi i Filtri
     actions:
+      import_ldap_users:
+        title: Importa utenti LDAP
+        menu: Importa utenti LDAP
+        breadcrumb: Importa utenti LDAP
+        explanation: "Crea e aggiorna adesso, in background, gli utenti di tutti i server LDAP; gli utenti spariti dalla directory o disabilitati vengono bloccati. Seguilo in Jobs."
+        submit: Importa adesso
+        queued: "Import LDAP in coda: seguilo in Jobs"
       test_ldap_server:
         title: Testa il Server LDAP
         success: "Il server LDAP è raggiungibile"

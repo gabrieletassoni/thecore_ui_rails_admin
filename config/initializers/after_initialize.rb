@@ -42,6 +42,9 @@ Rails.application.configure do
     # model_driven_api's JWT bookkeeping, excluded by name: model_driven_api is not a dependency, so
     # no constant of it is referenced here (docs/BEHAVIOUR_INVENTORY.md, Optional integrations).
     RailsAdmin::Config.excluded_models << "UsedToken"
+    # thecore_auth_commons' email one-time codes: internal state of the OTP flow, nobody administers
+    # them row by row (UIRA-056, #40). By name, as for UsedToken, so older auth_commons still loads.
+    RailsAdmin::Config.excluded_models << "OtpChallenge"
     # Solid Queue and Solid Cable tables are internals of the job queue and of Action Cable: the jobs
     # are watched from the Jobs root action (Mission Control at /jobs), never row by row (#24). The
     # names come from the gems' app/models, the same files RailsAdmin builds its model list from, so
@@ -68,6 +71,7 @@ Rails.application.configure do
     Predicate.send :include, ThecoreUiRailsAdminPredicateConcern
     Target.send :include, ThecoreUiRailsAdminTargetConcern
     ThecoreSettings::Setting.send :include, ThecoreUiRailsAdminSettingsConcern
+    LdapServer.send :include, ThecoreUiRailsAdminLdapServerConcern
 
     # Force RailsAdmin::Config::Actions to initialize its base action list
     # (Dashboard, Index, Show, Edit, ...) before any custom action below
@@ -87,6 +91,7 @@ Rails.application.configure do
     require 'root_actions/push_notification_test'
     require 'member_actions/change_password'
     require 'member_actions/test_ldap_server'
+    require 'collection_actions/import_ldap_users'
     require 'collection_actions/save_filters'
     require 'collection_actions/load_filters'
   end

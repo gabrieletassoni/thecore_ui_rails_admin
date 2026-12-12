@@ -117,7 +117,9 @@ Registered via `RailsAdmin::Config::Actions.add_action "<name>", :base, :root`, 
   `PATCH` updates `password`/`password_confirmation` via the standard `User#update` (so Devise's
   own validations apply, including any host-app customizations like `thecore_auth_commons`'s
   complexity regex). On success, flashes `admin.actions.change_password.success` and redirects
-  to the model's `index_path` (unchanged). On failure it does **not** redirect — it sets
+  to the model's `index_path` (unchanged); an admin changing their own password stays signed in
+  (`bypass_sign_in`, UIRA-029, #33). A PATCH without `user` counts as blank fields. On failure it
+  does **not** redirect — it sets
   `flash.now[:error]` and re-renders `change_password` with `status: :not_acceptable`, the same
   render-in-place pattern RailsAdmin's own `handle_save_error` uses for `edit`/`new` (see ADR
   [0001](../adr/0001-change-password-error-rendering-is-hand-rolled.md) for why this action

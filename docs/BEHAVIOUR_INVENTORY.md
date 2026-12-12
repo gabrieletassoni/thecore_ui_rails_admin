@@ -364,7 +364,7 @@ Dummy app on PostgreSQL (password length 6..128 there; the host's Devise config 
 | --- | --- | --- | --- |
 | UIRA-027 | security | confirmed | existing, not id-named: `test/member_actions/change_password_test.rb` |
 | UIRA-028 | security | confirmed | existing, not id-named: `test/member_actions/change_password_test.rb` |
-| UIRA-029 | other | disputed: [#33](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/33) | |
+| UIRA-029 | other | confirmed | `test/member_actions/change_password_test.rb` |
 | UIRA-030 | external integrations | confirmed | existing, not id-named: `test/member_actions/test_ldap_server_test.rb` |
 | UIRA-031 | external integrations | confirmed | `test/member_actions/test_ldap_server_test.rb` |
 
@@ -381,11 +381,14 @@ form again, each field's own error inline (`is too short (minimum is 6 character
 a generic error banner that does not repeat it, the password fields empty, and the password unchanged.
 The page shows the requirements with the configured minimum length (`User.password_length.min`).
 
-**UIRA-029 Changing your own password keeps you signed in.** *Today*: given a signed-in admin, when
-they change their own password, then the answer redirects to `/app/user` and the next request goes to
-`/users/sign_in` (signed out); a PATCH without the `user` parameter answers `500`. *Intended*
-(maintainer, 2026-12-12, [#33](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/33)): the admin stays signed in with the new password, and a PATCH
-without `user` answers `406` with the form and the generic error banner, the password unchanged.
+**UIRA-029 Changing your own password keeps you signed in.** Given a signed-in admin, when they PATCH
+their own `/app/user/<id>/change_password` with `user[password]` and `user[password_confirmation]`
+both `Own$ecret9X`, then the answer redirects to `/app/user`, the next GET of `/app/` answers `200`
+(still signed in) and the new password is stored. A PATCH without the `user` parameter answers `406`
+with the form, its two password fields and the generic error banner, and the password is unchanged.
+Fixed after 3.10.1 ([#33](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/33)):
+before it, Devise's session rotation signed the admin out (the next request went to
+`/users/sign_in`), and a PATCH without `user` answered `500`.
 
 **UIRA-030 The server test reports the admin bind.** Given an `LdapServer`, when an admin opens
 `/app/ldap_server/<id>/test_ldap_server`, then the page shows success only if the admin bind worked,

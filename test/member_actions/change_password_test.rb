@@ -70,4 +70,24 @@ class ChangePasswordActionTest < ActionDispatch::IntegrationTest
     refute_includes response.location, "change_password"
     assert @user.reload.valid_password?("Vali3d$Pass")
   end
+
+  test "UIRA-029 an admin who changes their own password stays signed in" do
+    patch rails_admin.change_password_path(model_name: "user", id: @user.id),
+          params: { user: { password: "Own$ecret9X", password_confirmation: "Own$ecret9X" } }
+    assert_redirected_to rails_admin.index_path(model_name: "user")
+
+    get rails_admin.dashboard_path
+
+    assert_response :success
+    assert @user.reload.valid_password?("Own$ecret9X")
+  end
+
+  test "UIRA-029 a PATCH without the user parameter re-renders the form, password unchanged" do
+    patch rails_admin.change_password_path(model_name: "user", id: @user.id)
+
+    assert_response :not_acceptable
+    assert_select "div.alert-danger"
+    assert_select "input[type=password]", 2
+    assert @user.reload.valid_password?("Sup3r$ecret")
+  end
 end

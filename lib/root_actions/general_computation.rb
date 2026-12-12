@@ -47,10 +47,6 @@ RailsAdmin::Config::Actions.add_action "general_computation", :base, :root do
                     next
                 end
 
-                # This is the code that is executed when the action is called
-                # It is executed in the context of the controller
-                # So you can access all the controller methods
-                # and instance variables
                 ActionCable.server.broadcast("messages", { topic: :general_computation, status: status, message: message})
                 render json: {message: message.presence || "No message"}.to_json, status: status.presence || 200
             end

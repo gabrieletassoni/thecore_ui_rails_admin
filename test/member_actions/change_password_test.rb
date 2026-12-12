@@ -76,18 +76,38 @@ class ChangePasswordActionTest < ActionDispatch::IntegrationTest
           params: { user: { password: "Own$ecret9X", password_confirmation: "Own$ecret9X" } }
     assert_redirected_to rails_admin.index_path(model_name: "user")
 
-    get rails_admin.dashboard_path
+    # A page that renders in the Dummy app (its User list and dashboard do not): only a signed-in admin gets it.
+    get rails_admin.change_password_path(model_name: "user", id: @user.id)
 
     assert_response :success
     assert @user.reload.valid_password?("Own$ecret9X")
   end
 
-  test "UIRA-029 a PATCH without the user parameter re-renders the form, password unchanged" do
-    patch rails_admin.change_password_path(model_name: "user", id: @user.id)
+  test "UIRA-029 an admin who changes another user's password stays signed in as themselves" do
+    bob = User.create!(email: "bob@example.com", password: "Sup3r$ecret", password_confirmation: "Sup3r$ecret")
 
-    assert_response :not_acceptable
-    assert_select "div.alert-danger"
-    assert_select "input[type=password]", 2
-    assert @user.reload.valid_password?("Sup3r$ecret")
+    patch rails_admin.change_password_path(model_name: "user", id: bob.id),
+          params: { user: { password: "Bob$ecret9X", password_confirmation: "Bob$ecret9X" } }
+    get rails_admin.change_password_path(model_name: "user", id: @user.id)
+
+    assert_response :success
+    assert_equal @user, controller.current_user
+    assert bob.reload.valid_password?("Bob$ecret9X")
+  end
+
+  {
+    "no user parameter" => nil,
+    "a user parameter that is not an object" => "foo",
+    "no password in the user parameter" => { password_confirmation: "Abcdefgh1$" },
+    "a password that is a list" => { password: ["Abcdefgh1$"], password_confirmation: ["Abcdefgh1$"] }
+  }.each do |what, user|
+    test "UIRA-055 a PATCH with #{what} re-renders the form, password unchanged" do
+      patch rails_admin.change_password_path(model_name: "user", id: @user.id), params: { user: user }.compact
+
+      assert_response :not_acceptable
+      assert_select "div.alert-danger", text: /Warning! Please correct the highlighted field\(s\) below\./
+      assert_select "input[type=password]", 2
+      assert @user.reload.valid_password?("Sup3r$ecret")
+    end
   end
 end

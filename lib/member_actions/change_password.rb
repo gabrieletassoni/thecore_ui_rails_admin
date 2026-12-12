@@ -13,11 +13,12 @@ RailsAdmin::Config::Actions.add_action "change_password", :base, :member do
         proc do
             # if it's a form submission, then update the password
             if request.patch?
-                # A missing `user` reads as blank fields, which Devise refuses (UIRA-029, #33).
-                passwords = params[:user].is_a?(ActionController::Parameters) ? params[:user] : {}
+                # Anything but two strings reads as blank fields, which Devise refuses (UIRA-055, #33).
+                user = params[:user]
+                passwords = user.is_a?(ActionController::Parameters) ? user.permit(:password, :password_confirmation) : {}
                 if @object.update(password: passwords[:password].to_s, password_confirmation: passwords[:password_confirmation].to_s)
                     # Devise rotates the session on a password change: keep the admin who changed
-                    # their own password signed in (UIRA-029, #33).
+                    # their own password signed in (UIRA-029).
                     bypass_sign_in(@object) if @object == current_user
                     flash[:success] = I18n.t("admin.actions.change_password.success")
                     redirect_to index_path(model_name: @abstract_model.to_param)

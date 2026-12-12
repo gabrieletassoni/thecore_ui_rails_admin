@@ -365,6 +365,7 @@ Dummy app on PostgreSQL (password length 6..128 there; the host's Devise config 
 | UIRA-027 | security | confirmed | existing, not id-named: `test/member_actions/change_password_test.rb` |
 | UIRA-028 | security | confirmed | existing, not id-named: `test/member_actions/change_password_test.rb` |
 | UIRA-029 | other | confirmed | `test/member_actions/change_password_test.rb` |
+| UIRA-055 | other | confirmed | `test/member_actions/change_password_test.rb` |
 | UIRA-030 | external integrations | confirmed | existing, not id-named: `test/member_actions/test_ldap_server_test.rb` |
 | UIRA-031 | external integrations | confirmed | `test/member_actions/test_ldap_server_test.rb` |
 
@@ -383,12 +384,21 @@ The page shows the requirements with the configured minimum length (`User.passwo
 
 **UIRA-029 Changing your own password keeps you signed in.** Given a signed-in admin, when they PATCH
 their own `/app/user/<id>/change_password` with `user[password]` and `user[password_confirmation]`
-both `Own$ecret9X`, then the answer redirects to `/app/user`, the next GET of `/app/` answers `200`
-(still signed in) and the new password is stored. A PATCH without the `user` parameter answers `406`
-with the form, its two password fields and the generic error banner, and the password is unchanged.
-Fixed after 3.10.1 ([#33](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/33)):
-before it, Devise's session rotation signed the admin out (the next request went to
-`/users/sign_in`), and a PATCH without `user` answered `500`.
+both `Own$ecret9X`, then the answer redirects to `/app/user`, the next GET of a RailsAdmin page
+answers `200` (still signed in) and the new password is stored. When they change another user's password
+(`Bob$ecret9X`), the session stays theirs: the next request's current user is the admin, not the
+other user. Fixed after 3.10.1 ([#33](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/33)):
+before it, Devise's session rotation signed the admin out after changing their own password (the next
+request went to `/users/sign_in`).
+
+**UIRA-055 A malformed password change re-renders the form.** Given the change_password form, when a
+PATCH has no `user` parameter, a `user` that is not an object (`"foo"`), no `user[password]`, or
+passwords that are not text (`user[password][]=Abcdefgh1$`), then the answer is `406` with the form,
+its two password fields and the banner `Warning! Please correct the highlighted field(s) below.`, and
+the password is unchanged. Fixed after 3.10.1
+([#33](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/33)): before it, no `user` or
+a `user` string answered `500`, and no `user[password]` redirected with the success banner while
+changing nothing.
 
 **UIRA-030 The server test reports the admin bind.** Given an `LdapServer`, when an admin opens
 `/app/ldap_server/<id>/test_ldap_server`, then the page shows success only if the admin bind worked,

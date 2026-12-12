@@ -211,31 +211,23 @@ migrations, `test/support/rails_admin_request_tables.rb`).
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| UIRA-018 | data integrity | proposed | |
-| UIRA-019 | security | proposed | |
-| UIRA-020 | other | proposed | |
+| UIRA-018 | data integrity | disputed: [#29](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/29) | |
+| UIRA-019 | security | disputed: [#30](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/30) | |
+| UIRA-020 | other | confirmed | |
 
-**Open questions**
+**UIRA-018 A saved filter needs a model, a name and a query.** Given a `SavedFilter` with no `name`
+and no `query_string`, when it is validated, then it is invalid with `Name can't be blank` and
+`Query string can't be blank`; two filters may share a name. *Today*: a filter with a name and a query
+but no `abstract_model_name` is valid (the validation names `model_name`, ActiveRecord's always-present
+`ActiveModel::Name`, since the column rename). *Intended* (maintainer, 2026-12-12, [#29](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/29)):
+it is invalid with `Abstract model name can't be blank`.
 
-1. **UIRA-018, the model-name validation checks nothing.** `validates :model_name` reads
-   ActiveRecord's `model_name` (an `ActiveModel::Name`, always present) since the column was renamed,
-   so a filter with no `abstract_model_name` is valid. (a) Validate `abstract_model_name` presence
-   instead. (b) Drop the dead validation, keep the column optional. (c) Keep it.
-2. **UIRA-019, saved filters belong to nobody.** `save_filters` never sets `admin_user_id`, so every
-   filter is shared by everyone who can open the model's list, and anyone who can open `load_filters`
-   can delete it. (a) Keep shared filters: they are a team tool. (b) Per user: saving sets the
-   current user as owner; the list shows and deletes only the user's own. (c) Per user, plus the
-   existing ownerless ones shown to everyone as shared.
-
-**UIRA-018 A saved filter needs a name and a query.** Given a `SavedFilter` with no `name` and no
-`query_string`, when it is validated, then it is invalid with `Name can't be blank` and
-`Query string can't be blank`. A filter with a name and a query but no `abstract_model_name` is valid,
-and two filters may share a name.
-
-**UIRA-019 Saved filters are shared.** Given filters saved through `save_filters`, then their
-`admin_user_id` is `nil`: every user who may open `load_filters` for that model sees and can delete
-them. A filter that does have an owner is destroyed with its user (`dependent: :destroy`); the column
-is a nullable foreign key to `users`.
+**UIRA-019 Saved filters belong to their user.** A filter that has an owner is destroyed with its user
+(`dependent: :destroy`); the column is a nullable foreign key to `users`. *Today*: filters saved through
+`save_filters` have `admin_user_id` `nil`: every user who may open `load_filters` for that model sees and
+can delete them. *Intended* (maintainer, 2026-12-12, [#30](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/30)): saving sets the current user as
+owner; `load_filters` lists the user's own filters plus the ownerless ones (shared, from before the
+change); a user deletes only their own, and only an admin deletes an ownerless one.
 
 **UIRA-020 Hidden from the RailsAdmin menu.** Given the RailsAdmin config, then `SavedFilter` is not
 listed (`visible false`), and the User form does not show the `saved_filters` field.

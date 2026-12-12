@@ -227,7 +227,7 @@ it is invalid with `Abstract model name can't be blank`.
 `save_filters` have `admin_user_id` `nil`: every user who may open `load_filters` for that model sees and
 can delete them. *Intended* (maintainer, 2026-12-12, [#30](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/30)): saving sets the current user as
 owner; `load_filters` lists the user's own filters plus the ownerless ones (shared, from before the
-change); a user deletes only their own, and only an admin deletes an ownerless one.
+change); a user deletes only their own, and only an admin deletes an ownerless one. Waiting for the functional OK of the MyTask team (Santiago, Odoo task 7141) before it is built.
 
 **UIRA-020 Hidden from the RailsAdmin menu.** Given the RailsAdmin config, then `SavedFilter` is not
 listed (`visible false`), and the User form does not show the `saved_filters` field.

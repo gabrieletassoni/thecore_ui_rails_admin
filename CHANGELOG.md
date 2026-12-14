@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.13.1] - 2026-12-14
+
+### Fixed
+- The Jobs page (`active_job_monitor`) grows its iframe with the framed page, also after a tab change inside Mission Control (Turbo Drive fires no iframe load event): a longer tab, such as Failed jobs, was cut off below its tabs (UIRA-013).
+
 ## [3.13.0] - 2026-12-12
 
 ### Changed

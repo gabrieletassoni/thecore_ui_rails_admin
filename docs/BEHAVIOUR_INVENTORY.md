@@ -158,7 +158,7 @@ with the push tables from thecore_backend_commons 3.18.0's migrations and `dispa
 | UIRA-010 | security | confirmed | |
 | UIRA-011 | security | confirmed | `test/root_actions/general_computation_test.rb` |
 | UIRA-012 | other | confirmed | `test/root_actions/general_computation_test.rb` |
-| UIRA-013 | host contract | confirmed | existing, not id-named: `test/root_actions/active_job_monitor_test.rb` |
+| UIRA-013 | host contract | confirmed | existing, not id-named: `test/root_actions/active_job_monitor_test.rb`; frame height: `test/assets/ui_js_test.rb` (source) and the host's `test/system/job_monitor_test.rb` (browser) |
 | UIRA-014 | other | confirmed | |
 | UIRA-015 | other | confirmed | |
 | UIRA-016 | other | confirmed | |
@@ -187,7 +187,10 @@ Computation" page (`200`). Fixed in 3.11.0 ([#26](https://github.com/gabrieletas
 `monitor_path`, when an admin opens `/app/active_job_monitor`, then the page embeds an iframe whose `src`
 is `ThecoreBackgroundJobs.monitor_path`; without `monitor_path` (thecore_background_jobs < 3.1) it is
 `"#{RAILS_RELATIVE_URL_ROOT or "/"}/jobs"` with duplicate slashes squeezed. The action is labelled
-`Jobs` in English and Italian, in the menu, title and breadcrumb.
+`Jobs` in English and Italian, in the menu, title and breadcrumb. The iframe does not scroll: its height
+follows the framed page, also after a tab change inside it (Mission Control changes tab through Turbo Drive,
+with no iframe load event). Fixed in 3.13.1: before it, the height was taken once on load, and a longer tab
+was cut off below its tabs.
 
 **UIRA-014 The push page lists subscribers only after a search.** Given active subscribers for
 `bob@example.com` and `carol@x.org` and an expired one for `bob@example.com`, when an admin opens

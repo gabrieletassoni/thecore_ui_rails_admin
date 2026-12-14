@@ -1,8 +1,26 @@
 //= require 'thecore_ui_commons'
 //= require 'rails_admin/custom/thecore/ui'
 //= require 'channels/index'
+// Sizes a framed page that does not scroll (the jobs monitor of active_job_monitor) to its content.
+// Mission Control changes tab through Turbo Drive, which swaps the body without firing the iframe's
+// load event, and a page can grow after load: so the height follows the body through a
+// ResizeObserver, moved onto the new body at every turbo:load inside the frame.
 const adjustIframe = function (obj) {
-    obj.style.height = obj.contentWindow.document.body.scrollHeight + 'px';
+    const win = obj.contentWindow;
+    const doc = win.document;
+    const fit = function () {
+        if (!doc.body) return;
+        const style = win.getComputedStyle(doc.body);
+        obj.style.height = Math.ceil(doc.body.scrollHeight + parseFloat(style.marginTop) + parseFloat(style.marginBottom)) + 'px';
+    };
+    const observer = new win.ResizeObserver(fit);
+    const watch = function () {
+        observer.disconnect();
+        if (doc.body) observer.observe(doc.body);
+        fit();
+    };
+    doc.addEventListener('turbo:load', watch);
+    watch();
 };
 
 let currentURL = new URL(window.location.href);

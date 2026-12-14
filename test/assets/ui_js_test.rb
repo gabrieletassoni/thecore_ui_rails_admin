@@ -20,4 +20,12 @@ class UiJsTest < ActiveSupport::TestCase
       "fetch('/app/general_computation'"
     ].each { |line| assert_includes UI_JS_ERB_SOURCE, line }
   end
+
+  test 'UIRA-013 the jobs monitor frame follows its page after a Turbo tab change' do
+    adjust = UI_JS_ERB_SOURCE[/const adjustIframe = function.*?\n};/m]
+
+    assert adjust, 'adjustIframe is defined'
+    assert_includes adjust, 'new win.ResizeObserver(fit)'
+    assert_includes adjust, "doc.addEventListener('turbo:load', watch)"
+  end
 end

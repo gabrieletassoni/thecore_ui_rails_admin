@@ -288,6 +288,7 @@ the gem sources; the tests render the inner content layout).
 | UIRA-053 | security | confirmed | `test/collection_actions/load_filters_test.rb` |
 | UIRA-054 | security | confirmed | `test/collection_actions/load_filters_test.rb` |
 | UIRA-058 | security | confirmed | `test/collection_actions/import_ldap_users_test.rb` |
+| UIRA-059 | data integrity | confirmed | `test/member_actions/delete_notice_test.rb` |
 
 **UIRA-021 Nothing to save goes back to the list.** Given a signed-in admin, when they open or POST
 `/app/user/save_filters` with no Referer, a malformed one, or a Referer without a query string, then
@@ -357,6 +358,18 @@ enqueues thecore_auth_commons' `BackgroundLdapImportJob` and answers `303` to th
 `LDAP import queued: follow it in Jobs`; on any other model the action answers `404`; a user without
 the ability is refused like every action (UIRA-036) and nothing is enqueued. New in 3.12.0
 ([#42](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/42), pair of thecore_auth_commons AUTH-081).
+
+**UIRA-059 The delete page tells what happens to each related item.** Given a record with children,
+when an admin opens its delete page (and the bulk delete page, which renders the same notice), then the
+children are grouped by their association's `dependent`: `:destroy`/`:delete*` under "Deleted with it",
+`:restrict_with_*` under a warning that they block the deletion (assign them elsewhere or delete them
+first), `:nullify` under "Kept, no longer linked"; children of associations with no `dependent` and of
+`through` associations are not listed. Confirming the delete of a record with a restricted child
+re-renders the page (406) with the model's error, and nothing is deleted. The page heading reads "…? What
+happens to its related items:" (it: "Cosa succede ai suoi elementi collegati:"). Fixed in 3.14.0
+([#47](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/47)): before it, RailsAdmin listed every child under "may be
+deleted or orphaned", so a print template's printer looked like it would be deleted with it (MyShop
+test on Labs, 2026-12-14).
 
 ## Member actions
 
@@ -444,6 +457,7 @@ closure. Probed 2026-12-12 with `Ability.new(user)` in the Dummy app.
 | --- | --- | --- | --- |
 | UIRA-032 | security | confirmed | |
 | UIRA-033 | security | confirmed | `test/abilities_test.rb` |
+| UIRA-060 | security | confirmed | `test/abilities_test.rb` |
 
 **UIRA-032 Everyone signed in reaches RailsAdmin and its dashboard.** Given any user, admin or not
 (even `nil`), when the ability is built, then `can?(:access, :rails_admin)` and
@@ -458,6 +472,13 @@ user keeps the rest (`access` RailsAdmin, `destroy` a `User`). Fixed in 3.11.0
 ([#36](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/36), with thecore_auth_commons
 3.15.0's `FinalAbilities`): before it, the role permissions were applied after these rules, so
 `can manage all` re-allowed them (and `create Action` was refused to admins only).
+
+**UIRA-060 Self-editable User attributes stay on the API.** Given thecore_auth_commons' self-editable
+User attributes registered (AUTH-098) and a non-admin, then `cannot :edit` their own User
+(`FinalAbilities::ThecoreUiRailsAdmin`): RailsAdmin's edit form, which does not check attributes and
+would save every field, refuses it, while `can :update` of the registered attributes (the API,
+model_driven_api MDA-141) and `change_password` stay; an admin edits every record. Nothing registered:
+no change. New in 3.14.0 (thecore_auth_commons#57).
 
 ## Export and bulk delete concerns
 

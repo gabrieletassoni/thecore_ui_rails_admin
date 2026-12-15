@@ -12,6 +12,13 @@ it:
   question: Domanda
   root_actions: "Operazioni"
   admin:
+    form:
+      # The delete page lists the related items under delete_notice's own headings (UIRA-059).
+      all_of_the_following_related_items_will_be_deleted: "? Cosa succede ai suoi elementi collegati:"
+    delete_notice:
+      deleted: "Cancellati insieme:"
+      blocking: "Impediscono la cancellazione: prima assegnali ad altro, o cancellali:"
+      kept: "Restano, non più collegati:"
     rollincode:
       number: Quantità
       show: "Mostra gli elementi"

@@ -28,6 +28,20 @@ class AbilitiesTest < ActiveSupport::TestCase
     assert ability.can?(:destroy, User)
   end
 
+  test 'UIRA-060 with self-editable User attributes a non-admin edits their own User only through the API' do
+    me = create_user('me@example.com')
+    admin = create_user('boss@example.com', admin: true)
+
+    ThecoreAuthCommons.stub(:self_editable_user_attributes, %w[last_sign_in_ip]) do
+      ability = Ability.new(me)
+
+      assert ability.cannot?(:edit, me), 'RailsAdmin edit form of the own record'
+      assert ability.can?(:update, me, :last_sign_in_ip), 'the API update of the registered attribute'
+      assert Ability.new(admin).can?(:edit, admin)
+    end
+    assert Ability.new(me).cannot?(:edit, me)
+  end
+
   private
 
   def assert_list_and_edit_only(ability)

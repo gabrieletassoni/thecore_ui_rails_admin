@@ -82,7 +82,11 @@ them on `update`). `concern_settings.rb` carries thecore_settings' whole RailsAd
 list/edit fields, the namespace scopes, the Secret setting masking (list and export show only
 `••••••••` or `-`, SET-007) and the `rails_admin/main/_setting_value.html.erb` edit partial (an
 empty password field for a secret, SET-008); its translations (`admin.settings.*`) stay in
-thecore_settings. On `create`, `password` also brings its own `help`
+thecore_settings. `rails_admin/main/_delete_notice.html.erb` overrides RailsAdmin's delete notice (delete and bulk
+delete pages, UIRA-059): related items grouped by their association's `dependent` (deleted, blocking the
+deletion, kept unlinked; no `dependent` and `through` not listed), headings `admin.delete_notice.*` and
+the page heading `admin.form.all_of_the_following_related_items_will_be_deleted` overridden in
+`config/locales/{en,it}.thecore_ui_ra.yml`. On `create`, `password` also brings its own `help`
 (`ThecoreUiRailsAdminUserConcern.password_help`, from `User.password_length`): Devise 5
 declares the length limits as Procs, which RailsAdmin's `generic_help` compares with
 Integers, so the default help made the create form answer 500. These are hand-written,
@@ -184,7 +188,10 @@ permission may override them.
 `ThecoreSettings::Setting` and `create`/`destroy`/`update`/`edit`/`show` on `Action` to everyone.
 thecore_auth_commons (>= 3.15.0) merges `FinalAbilities::*` after the database role permissions, so
 no role lifts these rules (UIRA-033, #36) — settings/actions are meant to be seeded/managed outside
-the admin UI, not edited freely through it.
+the admin UI, not edited freely through it. With thecore_auth_commons' self-editable User attributes
+registered (>= 3.18.0, AUTH-098), it also denies a non-admin `edit` of their own User: RailsAdmin's
+edit form does not check attributes, while the API update (`:update`, checked per attribute by
+model_driven_api 3.26.0) stays (UIRA-060).
 
 ## Migrations (`config/initializers/add_to_db_migrations.rb`)
 

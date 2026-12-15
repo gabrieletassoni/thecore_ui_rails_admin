@@ -12,6 +12,13 @@ en:
   question: Question
   root_actions: "Operations"
   admin:
+    form:
+      # The delete page lists the related items under delete_notice's own headings (UIRA-059).
+      all_of_the_following_related_items_will_be_deleted: "? What happens to its related items:"
+    delete_notice:
+      deleted: "Deleted with it:"
+      blocking: "They block the deletion: assign them to something else, or delete them, first:"
+      kept: "Kept, no longer linked to it:"
     rollincode:
       number: Quantity
       show: "Show items"

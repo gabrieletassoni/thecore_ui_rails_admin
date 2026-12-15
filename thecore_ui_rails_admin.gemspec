@@ -30,7 +30,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "rails_admin-i18n", "~> 1.18"
   spec.add_dependency "thecore_backend_commons", ">= 3.8" # ThecoreBackendCommons.smart_merge
   # FinalAbilities (#36), LdapServer transports and its RailsAdmin config moved here (#41)
-  spec.add_dependency "thecore_auth_commons", ">= 3.16.0"
+  spec.add_dependency "thecore_auth_commons", ">= 3.18.0"
   # 3.5.0 is the first without its own RailsAdmin config, which now lives here (#23, ADR 0014 kind A).
   spec.add_dependency "thecore_settings", ">= 3.7.0"
   # spec.add_dependency "rails_admin_toggleable", "~> 0.8"

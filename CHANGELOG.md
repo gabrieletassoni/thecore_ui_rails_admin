@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.14.0] - 2026-12-15
+
+### Fixed
+- RailsAdmin's delete page tells what happens to each related item (UIRA-059, [#47](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/47)): deleted with it (`dependent: :destroy`/`:delete*`), blocking the deletion (`:restrict_with_*`, under a warning), or kept and unlinked (`:nullify`); others are not listed. Before it every child was listed as "may be deleted or orphaned", so a printer looked like it would go with its print template, whose deletion is in fact refused.
+
+### Added
+- With thecore_auth_commons' self-editable User attributes registered (AUTH-098), a non-admin cannot open RailsAdmin's edit form of their own User, which does not check attributes; the API (model_driven_api 3.26.0) and change_password stay (UIRA-060). Requires thecore_auth_commons >= 3.18.0.
+
 ## [3.13.1] - 2026-12-14
 
 ### Fixed

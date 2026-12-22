@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.15.1] - 2026-12-22
+
+### Fixed
+- `ThecoreUiRailsAdmin.configure_rails_admin` keeps blocks by the place they were given from: one given again from the same place (a loop, code that runs again) replaces the earlier instead of piling up, so after a development reload it runs once (UIRA-064). The reload helpers are private; docs say to call the hook from `after_initialize`.
+
 ## [3.15.0] - 2026-12-22
 
 ### Fixed

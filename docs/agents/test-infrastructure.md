@@ -69,6 +69,12 @@ you're chasing a boot failure while working on this gem's tests. The fix, all in
   "devise/orm/active_record"` is forced first inside that same callback to guarantee
   `ActiveRecord::Base.devise` exists by the time `User`'s class body calls it, regardless of
   Bundler's own require order.
+- **`test/dummy/config/initializers/rails_admin.rb`** (3.14.1) — an empty `RailsAdmin.config` block,
+  as every host has from `rails_admin:install`: in development RailsAdmin loads it again after resetting
+  its configuration at each code reload, so without it `Rails.application.reloader.reload!` raises
+  `LoadError`. `test/ra_application_controller_test.rb` (UIRA-062) reloads a development `bin/rails
+  runner` of the Dummy app, as thecore_ui_commons' UIC-031 test does; the development database need not
+  exist.
 - **`test/member_actions/change_password_test.rb`** — the first test in this gem to drive a real
   authenticated HTTP request through the mounted `rails_admin` engine (every previous test called
   `RailsAdmin.config(...)` directly, never routing/controller/auth). Getting there required

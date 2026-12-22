@@ -519,6 +519,8 @@ see Optional integrations): `ApplicationController`, `User` (with `locale`), `Ab
 | UIRA-036 | security | confirmed | existing, not id-named: `test/access_denied_test.rb` |
 | UIRA-037 | security | confirmed | existing, not id-named: `test/csrf_test.rb` |
 | UIRA-038 | host contract | confirmed | `test/sign_in_landing_test.rb` |
+| UIRA-061 | security | confirmed | `test/ra_application_controller_test.rb` |
+| UIRA-062 | other | confirmed | `test/ra_application_controller_test.rb` |
 | UIRA-039 | host contract | confirmed | `test/main_app_name_test.rb` |
 | UIRA-040 | other | confirmed | existing, not id-named: `test/solid_models_hidden_test.rb`, `test/used_token_hidden_test.rb` |
 | UIRA-056 | security | confirmed | `test/otp_challenge_hidden_test.rb` |
@@ -545,6 +547,23 @@ still denies the asked page to a user who may not open it (UIRA-036). Fixed in 3
 ([#37](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/37)): before it, the asked-for
 page was used only for users with `manage all` (`can?(resource, :all)`, arguments swapped), so a role
 user always landed on the dashboard.
+
+**UIRA-061 The sign-in redirect is not an action.** Given a host controller inheriting
+`ApplicationController`, `InfoController` or `RailsAdmin::MainController`, then `after_sign_in_path_for`
+is not among its `action_methods` (it is private; Devise calls it with an implicit receiver, so UIRA-038
+is unchanged). Fixed in 3.14.1 ([#45](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/45),
+pair of thecore_ui_commons UIC-029): before it, it was a public method reachable as an action by any
+wildcard route.
+
+**UIRA-062 The includes survive a code reload.** Given development with reloading, when
+`Rails.application.reloader.reload!`, then `ApplicationController` and `RailsAdmin::ApplicationController`
+include `ConcernRAApplicationController` again, and `Role`, `User`, `RoleUser`, `PushSubscriber`,
+`PushMessage`, `Action`, `PermissionRole`, `Permission`, `Predicate`, `Target`, `ThecoreSettings::Setting`
+and `LdapServer` include their RailsAdmin concerns again (`config.to_prepare`). Fixed in 3.14.1
+([#43](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/43),
+[#46](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/46), pair of thecore_ui_commons
+UIC-031): before it, a reload dropped them until the server restarted, so after signing in a user landed
+on Devise's default (the sign-in page) and the auth models lost their RailsAdmin configuration.
 
 **UIRA-039 The app name shown in RailsAdmin.** Given the setting `main.app_name` with `raw` `SetApp`,
 then RailsAdmin's main app name is `SetApp`; without it, `ENV["APP_NAME"]` (`EnvApp`); without both,

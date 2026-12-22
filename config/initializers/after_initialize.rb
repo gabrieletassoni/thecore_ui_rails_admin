@@ -1,18 +1,38 @@
+# to_prepare runs at boot (before after_initialize) and after every code reload in development, which
+# rebuilds the controllers and the engines' models without what this gem includes into them
+# (UIRA-062; #43, #46; as thecore_ui_commons does for its own concern, UIC-031).
+Rails.application.config.to_prepare do
+  ## Rails Admin
+  # parent_controller= first: when RailsAdmin's controllers are already loaded it removes and
+  # reloads them, throwing away anything included or registered before. It is here, not in
+  # after_initialize, because the includes below load RailsAdmin::ApplicationController.
+  # ConcernCommonApplicationController stays out of RailsAdmin: its `protect_from_forgery
+  # prepend: true` (:null_session) would replace RailsAdmin's own `with: :exception`, and its
+  # AccessDenied redirect to the sign-in page loses the message (handle_access_denied below).
+  require "rails_admin_abstract_controller"
+  RailsAdmin::Config.parent_controller = "::RailsAdminAbstractController"
+  ApplicationController.include ConcernRAApplicationController
+  RailsAdmin::ApplicationController.include ConcernRAApplicationController
+  RailsAdmin::ApplicationController.rescue_from CanCan::AccessDenied, with: :handle_access_denied
+
+  Role.include ThecoreUiRailsAdminRoleConcern
+  User.include ThecoreUiRailsAdminUserConcern
+  RoleUser.include ThecoreUiRailsAdminRoleUserConcern
+  PushSubscriber.include ThecoreUiRailsAdminPushSubscriberConcern
+  PushMessage.include ThecoreUiRailsAdminPushMessageConcern
+  Action.include ThecoreUiRailsAdminActionConcern
+  PermissionRole.include ThecoreUiRailsAdminPermissionRoleConcern
+  Permission.include ThecoreUiRailsAdminPermissionConcern
+  Predicate.include ThecoreUiRailsAdminPredicateConcern
+  Target.include ThecoreUiRailsAdminTargetConcern
+  ThecoreSettings::Setting.include ThecoreUiRailsAdminSettingsConcern
+  LdapServer.include ThecoreUiRailsAdminLdapServerConcern
+end
+
 Rails.application.configure do
   config.after_initialize do
     puts "ThecoreUiRailsAdmin after_initialize"
 
-    ## Rails Admin
-    # parent_controller= first: when RailsAdmin's controllers are already loaded it removes and
-    # reloads them, throwing away anything included or registered before.
-    # ConcernCommonApplicationController stays out of RailsAdmin: its `protect_from_forgery
-    # prepend: true` (:null_session) would replace RailsAdmin's own `with: :exception`, and its
-    # AccessDenied redirect to the sign-in page loses the message (handle_access_denied below).
-    require "rails_admin_abstract_controller"
-    RailsAdmin::Config.parent_controller = "::RailsAdminAbstractController"
-    ApplicationController.send(:include, ConcernRAApplicationController)
-    RailsAdmin::ApplicationController.send(:include, ConcernRAApplicationController)
-    RailsAdmin::ApplicationController.rescue_from CanCan::AccessDenied, with: :handle_access_denied
     ### More at https://github.com/sferik/rails_admin/wiki/Base-configuration
     ## == Devise ==
     RailsAdmin::Config.authenticate_with do
@@ -57,21 +77,8 @@ Rails.application.configure do
       end
     end
 
-    RailsAdmin::Config::Actions::Export.send(:include, ExportConcern)
-    RailsAdmin::Config::Actions::BulkDelete.send(:include, BulkDeleteConcern)
-
-    Role.send :include, ThecoreUiRailsAdminRoleConcern
-    User.send :include, ThecoreUiRailsAdminUserConcern
-    RoleUser.send :include, ThecoreUiRailsAdminRoleUserConcern
-    PushSubscriber.send :include, ThecoreUiRailsAdminPushSubscriberConcern
-    PushMessage.send :include, ThecoreUiRailsAdminPushMessageConcern
-    Action.send :include, ThecoreUiRailsAdminActionConcern
-    PermissionRole.send :include, ThecoreUiRailsAdminPermissionRoleConcern
-    Permission.send :include, ThecoreUiRailsAdminPermissionConcern
-    Predicate.send :include, ThecoreUiRailsAdminPredicateConcern
-    Target.send :include, ThecoreUiRailsAdminTargetConcern
-    ThecoreSettings::Setting.send :include, ThecoreUiRailsAdminSettingsConcern
-    LdapServer.send :include, ThecoreUiRailsAdminLdapServerConcern
+    RailsAdmin::Config::Actions::Export.include ExportConcern
+    RailsAdmin::Config::Actions::BulkDelete.include BulkDeleteConcern
 
     # Force RailsAdmin::Config::Actions to initialize its base action list
     # (Dashboard, Index, Show, Edit, ...) before any custom action below

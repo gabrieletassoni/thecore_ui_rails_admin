@@ -10,7 +10,7 @@ own concern. Public gem on RubyGems; lives as a git submodule inside a parent Th
 
 ```
 lib/thecore_ui_rails_admin.rb      entry point; engine.rb is a bare Rails::Engine, no hooks
-config/initializers/after_initialize.rb   the wiring hub (controllers, auth, actions, concerns)
+config/initializers/after_initialize.rb   the wiring hub: to_prepare (controllers, model concerns), after_initialize (auth, actions)
 config/initializers/concern_*.rb   per-model RailsAdmin concerns + concern_default_navigation.rb
 config/initializers/abilities.rb   Abilities::ThecoreUiRailsAdmin (+ final_abilities.rb: rules no role lifts)
 lib/root_actions/  lib/member_actions/  lib/collection_actions/   custom RailsAdmin actions

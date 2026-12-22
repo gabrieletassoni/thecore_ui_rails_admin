@@ -10,16 +10,25 @@ a bare `Rails::Engine` subclass with no custom hooks of its own — all wiring h
 
 ## `config/initializers/after_initialize.rb` — the wiring hub
 
-This is where most of the gem's runtime behavior actually attaches, inside a single
-`config.after_initialize` block (so host-app models/`ApplicationController` are guaranteed to
-already be loaded):
+This is where most of the gem's runtime behavior actually attaches. The file has two blocks:
+
+- `config.to_prepare` (since 3.14.1; runs at boot, before `after_initialize`, and after every code
+  reload in development): `parent_controller=`, the controller concern and `rescue_from` below, and
+  the per-model RailsAdmin concerns of the auth/backend-commons models (`Role.include
+  ThecoreUiRailsAdminRoleConcern`, ...). A reload rebuilds those controllers and the engines' models
+  without them; `to_prepare` puts them back (UIRA-062; #43, #46; same as thecore_ui_commons' UIC-031).
+  `parent_controller=` sits here too because the includes load `RailsAdmin::ApplicationController`,
+  and a later `parent_controller=` would reload it without them.
+- `config.after_initialize` (host-app models/`ApplicationController` already loaded): everything
+  else.
 
 - Points `RailsAdmin::Config.parent_controller` at `RailsAdminAbstractController`
   (`lib/rails_admin_abstract_controller.rb`) — a plain `ActionController::Base` subclass with
   `rescue_from` handlers for `ActiveRecord::StatementInvalid`/`RecordInvalid`/`RangeError`
   (flashes a friendly message and redirects back to the dashboard instead of a 500 page), plus a
   `before_action` that sets `I18n.locale` from `current_user.locale`.
-- Then includes `ConcernRAApplicationController` (`after_sign_in_path_for`) into
+- Then includes `ConcernRAApplicationController` (`after_sign_in_path_for`, private since 3.14.1 so
+  it is not an action of every inheriting controller, UIRA-061, #45) into
   `ApplicationController` and `RailsAdmin::ApplicationController`. The order matters: when
   RailsAdmin's controllers are already loaded, `parent_controller=` removes and reloads
   `RailsAdmin::ApplicationController`/`MainController`, dropping anything included or registered
@@ -34,9 +43,11 @@ already be loaded):
   to the dashboard (always readable, see `Abilities::ThecoreUiRailsAdmin`), with the denial as flash
   alert (`test/access_denied_test.rb`). Without it, every forbidden RailsAdmin URL answered 500.
 - Known limitation, development only: on a code reload RailsAdmin's `Config.reload!` resets the
-  config (including `parent_controller` and `authenticate_with`) and re-runs only the host's
-  `config/initializers/rails_admin.rb`, not this `after_initialize`, so the wiring above is not
-  re-applied to reloaded RailsAdmin controllers. Production (no reloading) is unaffected.
+  config and re-runs only the host's `config/initializers/rails_admin.rb`. The `to_prepare` block
+  re-applies `parent_controller`, the controller concern, `rescue_from` and the model concerns; what
+  sits in `after_initialize` (`authenticate_with`, `authorize_with`, excluded models,
+  `main_app_name`, this gem's and other ATOMs' custom actions, registered with `require`) is not
+  re-applied until the server restarts. Production (no reloading) is unaffected.
 - Configures Devise (`authenticate_with`/`current_user_method`) and CanCanCan
   (`authorize_with :cancancan`) as RailsAdmin's auth/authz backends.
 - Calls `RailsAdmin::Config::Actions.all` once, before requiring any of this gem's own

@@ -59,4 +59,4 @@ end
 # (RailsAdmin::Config.reload!) and loads only the host's config/initializers/rails_admin.rb. This flag
 # tells the to_prepare block above that it must apply this gem's again (UIRA-063, #48). Production
 # and test never reload, so they never get here.
-ActiveSupport::Reloader.before_class_unload { ThecoreUiRailsAdmin.rails_admin_reset }
+ActiveSupport::Reloader.before_class_unload { ThecoreUiRailsAdmin.note_rails_admin_reset }

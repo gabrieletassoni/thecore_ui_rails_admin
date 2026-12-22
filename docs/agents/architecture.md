@@ -62,7 +62,10 @@ model concerns, described in their own section); the rest is `after_initialize`.
   every other ATOM's: the layout thecore_generators' `thecore:root_action`/`thecore:member_action`
   write, so no ATOM has to change for its actions. RailsAdmin configuration that is not an action file
   goes through `configure_rails_admin`, which runs the block at once and after every reload
-  (thecore-example-overrides' `label_methods`). Production and test never reload: they run the boot path
+  (thecore-example-overrides' `label_methods`); call it from `after_initialize`; blocks are kept by
+  source location, so one given again from the same place replaces the earlier (3.15.1). The reapply
+  relies on RailsAdmin's own `before_class_unload { RailsAdmin::Config.reload! }` (rails_admin 3.x
+  `engine.rb`) having emptied the action list: check it at a RailsAdmin bump. Production and test never reload: they run the boot path
   only, once. An action file must therefore be safe to `load` twice (only `add_action`; a constant
   guarded with `unless defined?`, as `push_notification_test.rb` does).
 - The base configuration lives in `ThecoreUiRailsAdmin.apply_base_rails_admin_config`; the

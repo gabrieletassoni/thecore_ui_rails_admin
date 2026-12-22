@@ -199,11 +199,6 @@ Layout/TrailingWhitespace:
     - 'lib/root_actions/general_computation.rb'
 
 # This cop supports safe autocorrection (--autocorrect).
-Lint/SendWithMixinArgument:
-  Exclude:
-    - 'config/initializers/after_initialize.rb'
-
-# This cop supports safe autocorrection (--autocorrect).
 # Configuration parameters: EnforcedStyle.
 # SupportedStyles: strict, consistent
 Lint/SymbolConversion:
@@ -215,11 +210,6 @@ Lint/SymbolConversion:
 Lint/UnusedBlockArgument:
   Exclude:
     - 'config/initializers/after_initialize.rb'
-
-# This cop supports safe autocorrection (--autocorrect).
-Lint/UselessAssignment:
-  Exclude:
-    - 'config/initializers/concern_r_a_application_controller.rb'
 
 # Configuration parameters: AllowedMethods, AllowedPatterns, CountRepeatedAttributes, Max.
 Metrics/AbcSize:

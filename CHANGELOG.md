@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.14.1] - 2026-12-22
+
+### Fixed
+- `after_sign_in_path_for` is private: it was an action method of every controller inheriting the host's `ApplicationController` (`InfoController` included) and of RailsAdmin's (UIRA-061, [#45](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/45), pair of thecore_ui_commons UIC-029). Signing in lands where it did (UIRA-038).
+- In development a code reload no longer drops `ConcernRAApplicationController` from `ApplicationController` and `RailsAdmin::ApplicationController`, nor the RailsAdmin concerns of the auth models (labels, fields, write-only passwords, visibility): they are included in `config.to_prepare`, at boot and after every reload, together with `parent_controller=` (UIRA-062, [#43](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/43), [#46](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/46)). Before it, after a reload a user who signed in landed back on the sign-in page until the server restarted. Production never reloads.
+
 ## [3.14.0] - 2026-12-15
 
 ### Fixed

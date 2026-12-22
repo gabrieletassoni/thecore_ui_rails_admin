@@ -25,7 +25,12 @@ Rails.application.config.to_prepare do
   Permission.include ThecoreUiRailsAdminPermissionConcern
   Predicate.include ThecoreUiRailsAdminPredicateConcern
   Target.include ThecoreUiRailsAdminTargetConcern
-  ThecoreSettings::Setting.include ThecoreUiRailsAdminSettingsConcern
+  if ThecoreSettings::Setting.include?(ThecoreUiRailsAdminSettingsConcern)
+    # Not reloaded (thecore_settings requires it): give RailsAdmin back its configuration.
+    ThecoreUiRailsAdminSettingsConcern.configure_rails_admin(ThecoreSettings::Setting)
+  else
+    ThecoreSettings::Setting.include ThecoreUiRailsAdminSettingsConcern
+  end
   LdapServer.include ThecoreUiRailsAdminLdapServerConcern
 end
 

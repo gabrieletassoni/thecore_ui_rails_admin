@@ -54,10 +54,17 @@ module ThecoreUiRailsAdminSettingsConcern
     end
   end
 
+  # RailsAdmin's configuration of the model. Also called by to_prepare after a code reload in
+  # development: thecore_settings requires Setting explicitly, so the class is not reloaded and its
+  # include is a no-op, while RailsAdmin has reset its configuration (UIRA-062).
+  def self.configure_rails_admin(model)
+    model.rails_admin(&BASE)
+    model.rails_admin(&LIST)
+    model.rails_admin(&EDIT)
+  end
+
   included do
-    rails_admin(&BASE)
-    rails_admin(&LIST)
-    rails_admin(&EDIT)
+    ThecoreUiRailsAdminSettingsConcern.configure_rails_admin(self)
 
     def display_name
       "#{I18n.t "settings.namespaces.#{ns}", default: ns.titleize}: #{I18n.t "settings.names.#{name}", default: name.titleize}"

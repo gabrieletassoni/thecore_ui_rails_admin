@@ -500,15 +500,16 @@ visibility. Export also works on the selected rows (`bulkable? true`).
 
 ## Wiring hub
 
-`config/initializers/after_initialize.rb` (runs in `config.after_initialize`, prints
-`ThecoreUiRailsAdmin after_initialize`): sets `RailsAdminAbstractController`
+`config/initializers/after_initialize.rb`, in two hooks. In `config.to_prepare` (at boot and after
+every code reload in development, since 3.14.1, UIRA-062): sets `RailsAdminAbstractController`
 (`lib/rails_admin_abstract_controller.rb`: locale from `current_user.locale`, database and validation
 errors turned into a flash and a redirect back) as RailsAdmin's parent controller; includes
-`ConcernRAApplicationController` (`config/initializers/concern_r_a_application_controller.rb`,
-`after_sign_in_path_for`) into the host's `ApplicationController` and RailsAdmin's; rescues
-`CanCan::AccessDenied`; authenticates with Warden scope `:user` and authorizes with CanCanCan; sets the
-app name, no gravatar, `display_name` first among label methods, and the excluded models; includes the
-Export/BulkDelete concerns and the per-model concerns (their seams); calls
+`ConcernRAApplicationController` (`config/initializers/concern_r_a_application_controller.rb`, the
+private `after_sign_in_path_for`) into the host's `ApplicationController` and RailsAdmin's; rescues
+`CanCan::AccessDenied`; includes the per-model concerns (their seams). In `config.after_initialize`
+(prints `ThecoreUiRailsAdmin after_initialize`): authenticates with Warden scope `:user` and authorizes
+with CanCanCan; sets the app name, no gravatar, `display_name` first among label methods, and the
+excluded models; includes the Export/BulkDelete concerns; calls
 `RailsAdmin::Config::Actions.all` before requiring this gem's actions. Host contract (ADR 0014 kind C,
 see Optional integrations): `ApplicationController`, `User` (with `locale`), `Ability`. Probed
 2026-12-12 in the Dummy app on PostgreSQL, signing in through Devise's `/users/sign_in`.
@@ -559,7 +560,12 @@ wildcard route.
 `Rails.application.reloader.reload!`, then `ApplicationController` and `RailsAdmin::ApplicationController`
 include `ConcernRAApplicationController` again, and `Role`, `User`, `RoleUser`, `PushSubscriber`,
 `PushMessage`, `Action`, `PermissionRole`, `Permission`, `Predicate`, `Target`, `ThecoreSettings::Setting`
-and `LdapServer` include their RailsAdmin concerns again (`config.to_prepare`). Fixed in 3.14.1
+and `LdapServer` include their RailsAdmin concerns again (`config.to_prepare`), and RailsAdmin, which
+resets its configuration at a reload, has each model's configuration again (`RailsAdmin::Config.registry`).
+`ThecoreSettings::Setting` is not reloaded (thecore_settings requires it), so its include is a no-op:
+`to_prepare` calls `ThecoreUiRailsAdminSettingsConcern.configure_rails_admin` instead, which keeps the
+Secret masking (SET-007/SET-008) after a reload. The Dummy app's `User` is preloaded, so not reloaded and
+left out of the configuration check; in a host it is thecore_auth_commons' reloadable model. Fixed in 3.14.1
 ([#43](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/43),
 [#46](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/46), pair of thecore_ui_commons
 UIC-031): before it, a reload dropped them until the server restarted, so after signing in a user landed
@@ -584,11 +590,12 @@ are off and `display_name` is the first label method (then `name`, `title`).
 
 ## Per-model RailsAdmin concerns and default navigation
 
-The RailsAdmin configuration this gem injects onto models defined elsewhere, from
-`after_initialize.rb`: `ThecoreUiRailsAdmin<Model>Concern` in `config/initializers/concern_*.rb` for
-`User`, `Role`, `RoleUser`, `Permission`, `PermissionRole`, `Predicate`, `Target`, `Action`
-(thecore_auth_commons / thecore_backend_commons), `PushSubscriber`, `PushMessage`
-(thecore_backend_commons) and `ThecoreSettings::Setting` (Settings RailsAdmin config seam); and
+The RailsAdmin configuration this gem injects onto models defined elsewhere, from the
+`config.to_prepare` block of `after_initialize.rb` (UIRA-062): `ThecoreUiRailsAdmin<Model>Concern` in
+`config/initializers/concern_*.rb` for `User`, `Role`, `RoleUser`, `Permission`, `PermissionRole`,
+`Predicate`, `Target`, `Action` (thecore_auth_commons / thecore_backend_commons), `PushSubscriber`,
+`PushMessage` (thecore_backend_commons), `LdapServer` and `ThecoreSettings::Setting` (Settings RailsAdmin
+config seam); and
 `ThecoreUiRailsAdminDefaultNavigationConcern` (`concern_default_navigation.rb`), registered in
 `ThecoreBackendCommons::DefaultModuleRegistry` so every model gets it (`docs/agents/default-navigation.md`).
 The User concern's associations and `locale_enum` (`Italiano`/`it`, `English`/`en`) are described with

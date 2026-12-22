@@ -19,8 +19,14 @@ This is where most of the gem's runtime behavior actually attaches. The file has
   without them; `to_prepare` puts them back (UIRA-062; #43, #46; same as thecore_ui_commons' UIC-031).
   `parent_controller=` sits here too because the includes load `RailsAdmin::ApplicationController`,
   and a later `parent_controller=` would reload it without them.
+  `ThecoreSettings::Setting` is not reloaded (thecore_settings requires it), so an include there is a
+  no-op after a reload: `to_prepare` calls `ThecoreUiRailsAdminSettingsConcern.configure_rails_admin`
+  to give RailsAdmin, which reset its configuration, the Setting config back.
 - `config.after_initialize` (host-app models/`ApplicationController` already loaded): everything
   else.
+
+In order, the two blocks do the following. The first three items are the `to_prepare` block (with the
+model concerns, described in their own section); the rest is `after_initialize`.
 
 - Points `RailsAdmin::Config.parent_controller` at `RailsAdminAbstractController`
   (`lib/rails_admin_abstract_controller.rb`) — a plain `ActionController::Base` subclass with

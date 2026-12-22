@@ -48,12 +48,25 @@ model concerns, described in their own section); the rest is `after_initialize`.
   `RailsAdmin::ApplicationController`: a forbidden action redirects back to the referring page, or
   to the dashboard (always readable, see `Abilities::ThecoreUiRailsAdmin`), with the denial as flash
   alert (`test/access_denied_test.rb`). Without it, every forbidden RailsAdmin URL answered 500.
-- Known limitation, development only: on a code reload RailsAdmin's `Config.reload!` resets the
-  config and re-runs only the host's `config/initializers/rails_admin.rb`. The `to_prepare` block
-  re-applies `parent_controller`, the controller concern, `rescue_from` and the model concerns; what
-  sits in `after_initialize` (`authenticate_with`, `authorize_with`, excluded models,
-  `main_app_name`, this gem's and other ATOMs' custom actions, registered with `require`) is not
-  re-applied until the server restarts. Production (no reloading) is unaffected.
+- After a development code reload (since 3.15.0, UIRA-063/UIRA-064, #48): RailsAdmin's
+  `Config.reload!` resets the whole config before the reload and re-runs only the host's
+  `config/initializers/rails_admin.rb`. The `to_prepare` block re-applies `parent_controller`, the
+  controller concern, `rescue_from` and the model concerns, and then calls
+  `ThecoreUiRailsAdmin.reapply_rails_admin_config` (`lib/thecore_ui_rails_admin/rails_admin_config.rb`),
+  which does something only after that reset (flag set by an `ActiveSupport::Reloader.before_class_unload`
+  hook, armed once boot has finished): it applies `apply_base_rails_admin_config` again (everything
+  below up to `Actions.all`), runs every block given to the public hook
+  `ThecoreUiRailsAdmin.configure_rails_admin { |config| ... }`, and `load`s again every file already
+  required whose path ends in `lib/root_actions/*.rb`, `lib/member_actions/*.rb` or
+  `lib/collection_actions/*.rb`, in the order of `$LOADED_FEATURES` (first require), this gem's and
+  every other ATOM's: the layout thecore_generators' `thecore:root_action`/`thecore:member_action`
+  write, so no ATOM has to change for its actions. RailsAdmin configuration that is not an action file
+  goes through `configure_rails_admin`, which runs the block at once and after every reload
+  (thecore-spot-overrides' `label_methods`). Production and test never reload: they run the boot path
+  only, once. An action file must therefore be safe to `load` twice (only `add_action`; a constant
+  guarded with `unless defined?`, as `push_notification_test.rb` does).
+- The base configuration lives in `ThecoreUiRailsAdmin.apply_base_rails_admin_config`; the
+  `after_initialize` block calls it, then requires this gem's action files and marks the boot as done.
 - Configures Devise (`authenticate_with`/`current_user_method`) and CanCanCan
   (`authorize_with :cancancan`) as RailsAdmin's auth/authz backends.
 - Calls `RailsAdmin::Config::Actions.all` once, before requiring any of this gem's own

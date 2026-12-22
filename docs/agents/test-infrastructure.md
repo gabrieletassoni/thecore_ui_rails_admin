@@ -75,6 +75,11 @@ you're chasing a boot failure while working on this gem's tests. The fix, all in
   `LoadError`. `test/ra_application_controller_test.rb` (UIRA-062) reloads a development `bin/rails
   runner` of the Dummy app, as thecore_ui_commons' UIC-031 test does; the development database need not
   exist.
+- **`test/dummy/config/initializers/other_atom.rb`** and **`test/dummy/lib/root_actions/other_atom_probe.rb`**
+  (3.15.0) — stand in for another ATOM: from `after_initialize` it requires a hidden root action from a
+  `lib/root_actions` file and gives `label_methods << :other_atom_label` to
+  `ThecoreUiRailsAdmin.configure_rails_admin`. `test/rails_admin_reload_test.rb` (UIRA-063, UIRA-064)
+  checks both are back after a development reload and present once without reloading.
 - **`test/member_actions/change_password_test.rb`** — the first test in this gem to drive a real
   authenticated HTTP request through the mounted `rails_admin` engine (every previous test called
   `RailsAdmin.config(...)` directly, never routing/controller/auth). Getting there required

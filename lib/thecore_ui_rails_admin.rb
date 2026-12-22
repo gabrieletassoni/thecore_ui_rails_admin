@@ -3,6 +3,7 @@ require "rails_admin"
 require "rails_admin-i18n"
 
 require "thecore_ui_rails_admin/engine"
+require "thecore_ui_rails_admin/rails_admin_config"
 
 require "rails_admin_filter_controller_helper"
 

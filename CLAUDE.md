@@ -10,7 +10,8 @@ own concern. Public gem on RubyGems; lives as a git submodule inside a parent Th
 
 ```
 lib/thecore_ui_rails_admin.rb      entry point; engine.rb is a bare Rails::Engine, no hooks
-config/initializers/after_initialize.rb   the wiring hub: to_prepare (controllers, model concerns), after_initialize (auth, actions)
+config/initializers/after_initialize.rb   the wiring hub: to_prepare (controllers, model concerns, reapply after a reload), after_initialize (base config, actions)
+lib/thecore_ui_rails_admin/rails_admin_config.rb   base RailsAdmin config, configure_rails_admin hook, reapply after a dev reload
 config/initializers/concern_*.rb   per-model RailsAdmin concerns + concern_default_navigation.rb
 config/initializers/abilities.rb   Abilities::ThecoreUiRailsAdmin (+ final_abilities.rb: rules no role lifts)
 lib/root_actions/  lib/member_actions/  lib/collection_actions/   custom RailsAdmin actions
@@ -59,8 +60,11 @@ set — no need to unset it; see `docs/agents/test-infrastructure.md`.
   `thecore_backend_commons`). `model_driven_api` is not a dependency: nothing here may reference it.
 - Field-level RailsAdmin configuration lives only in hand-written `ThecoreUiRailsAdmin<Model>Concern`s;
   the default concern only ever sets `navigation_label`/`navigation_icon`, never field-level config.
-- Keep `RailsAdmin::Config::Actions.all` called in `after_initialize.rb` before this gem's own action
+- Keep `RailsAdmin::Config::Actions.all` called (end of `apply_base_rails_admin_config`) before this gem's own action
   files are required, or the base actions (and every `edit_path`/`index_path`) silently disappear.
+- Action files (`lib/{root,member,collection}_actions/*.rb`, here and in every ATOM) are `load`ed again after a
+  development reload (UIRA-063): only `add_action`, any constant guarded with `unless defined?`. Other ATOMs give
+  RailsAdmin configuration that is not an action through `ThecoreUiRailsAdmin.configure_rails_admin` (UIRA-064).
 - Any table touched on a request path in tests — even behind a `rescue` — must exist: a failed
   statement aborts the Postgres transactional-test transaction.
 - Secret scanning push protection: if it fires on a real secret, remove it from the commit and

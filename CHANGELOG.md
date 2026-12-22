@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.15.0] - 2026-12-22
+
+### Fixed
+- In development a code reload no longer leaves RailsAdmin without its configuration until the server restarts (UIRA-063, [#48](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/48)): RailsAdmin resets it before every reload and loads only the host's `config/initializers/rails_admin.rb`, so `authorize_with :cancancan`, `authenticate_with`, the excluded models, the app name and every custom action were gone. After a reload the base configuration is applied again and every action file already required by any ATOM (`lib/root_actions`, `lib/member_actions`, `lib/collection_actions`) is loaded again, in its original order: no ATOM has to change. Production and test, which never reload, run the boot path as before.
+
+### Added
+- `ThecoreUiRailsAdmin.configure_rails_admin { |config| ... }`: a block with RailsAdmin configuration that is not an action file, run at once and again after every development code reload (UIRA-064). thecore-example-overrides uses it for its `label_methods`.
+
 ## [3.14.1] - 2026-12-22
 
 ### Fixed

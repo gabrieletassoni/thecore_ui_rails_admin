@@ -1,4 +1,5 @@
-LARGE_SUBSCRIBER_THRESHOLD = 10
+# Loaded again after a development code reload (UIRA-063): defined once.
+LARGE_SUBSCRIBER_THRESHOLD = 10 unless defined?(LARGE_SUBSCRIBER_THRESHOLD)
 
 RailsAdmin::Config::Actions.add_action "push_notification_test", :base, :root do
   show_in_sidebar true

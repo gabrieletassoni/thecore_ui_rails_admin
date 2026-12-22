@@ -507,9 +507,12 @@ errors turned into a flash and a redirect back) as RailsAdmin's parent controlle
 `ConcernRAApplicationController` (`config/initializers/concern_r_a_application_controller.rb`, the
 private `after_sign_in_path_for`) into the host's `ApplicationController` and RailsAdmin's; rescues
 `CanCan::AccessDenied`; includes the per-model concerns (their seams). In `config.after_initialize`
-(prints `ThecoreUiRailsAdmin after_initialize`): authenticates with Warden scope `:user` and authorizes
-with CanCanCan; sets the app name, no gravatar, `display_name` first among label methods, and the
-excluded models; includes the Export/BulkDelete concerns; calls
+(prints `ThecoreUiRailsAdmin after_initialize`), through `ThecoreUiRailsAdmin.apply_base_rails_admin_config`
+(`lib/thecore_ui_rails_admin/rails_admin_config.rb`): authenticates with Warden scope `:user` and
+authorizes with CanCanCan; sets the app name, no gravatar, `display_name` first among label methods, and
+the excluded models; includes the Export/BulkDelete concerns; after a development code reload the
+`to_prepare` block applies all of it again, with every ATOM's action files and the blocks given to
+`configure_rails_admin` (UIRA-063, UIRA-064); calls
 `RailsAdmin::Config::Actions.all` before requiring this gem's actions. Host contract (ADR 0014 kind C,
 see Optional integrations): `ApplicationController`, `User` (with `locale`), `Ability`. Probed
 2026-12-12 in the Dummy app on PostgreSQL, signing in through Devise's `/users/sign_in`.
@@ -522,6 +525,8 @@ see Optional integrations): `ApplicationController`, `User` (with `locale`), `Ab
 | UIRA-038 | host contract | confirmed | `test/sign_in_landing_test.rb` |
 | UIRA-061 | security | confirmed | `test/ra_application_controller_test.rb` |
 | UIRA-062 | other | confirmed | `test/ra_application_controller_test.rb` |
+| UIRA-063 | security | confirmed | `test/rails_admin_reload_test.rb` |
+| UIRA-064 | host contract | confirmed | `test/rails_admin_reload_test.rb` |
 | UIRA-039 | host contract | confirmed | `test/main_app_name_test.rb` |
 | UIRA-040 | other | confirmed | existing, not id-named: `test/solid_models_hidden_test.rb`, `test/used_token_hidden_test.rb` |
 | UIRA-056 | security | confirmed | `test/otp_challenge_hidden_test.rb` |
@@ -570,6 +575,25 @@ left out of the configuration check; in a host it is thecore_auth_commons' reloa
 [#46](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/46), pair of thecore_ui_commons
 UIC-031): before it, a reload dropped them until the server restarted, so after signing in a user landed
 on Devise's default (the sign-in page) and the auth models lost their RailsAdmin configuration.
+
+**UIRA-063 RailsAdmin's configuration survives a code reload.** Given development with reloading, when
+`Rails.application.reloader.reload!` (RailsAdmin resets its configuration and loads only the host's
+`config/initializers/rails_admin.rb`), then `authenticate_with` and `authorize_with :cancancan` are set
+again, as are `current_user_method`, the app name, no gravatar, the label methods and the excluded models
+(`UsedToken`, `OtpChallenge`, Solid Queue), and the root, member and collection actions are the same list
+in the same order as before the reload: this gem's and every other ATOM's (any file already required under
+`lib/root_actions`, `lib/member_actions`, `lib/collection_actions` is `load`ed again; the Dummy app's
+`other_atom_probe` stands in for another ATOM). Fixed in 3.15.0
+([#48](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/48)): before it, after a reload
+RailsAdmin in development ran without CanCanCan authorization and without the custom actions until the
+server restarted.
+
+**UIRA-064 The configure_rails_admin hook.** Given a block given to
+`ThecoreUiRailsAdmin.configure_rails_admin { |config| ... }` (another ATOM's RailsAdmin configuration that
+is not an action file, e.g. thecore-example-overrides' `label_methods`), then it runs with
+`RailsAdmin::Config` at once and again after every development code reload, after this gem's base
+configuration; without reloading (test, production) it runs once, and so does the boot configuration.
+Added in 3.15.0 ([#48](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/48)).
 
 **UIRA-039 The app name shown in RailsAdmin.** Given the setting `main.app_name` with `raw` `SetApp`,
 then RailsAdmin's main app name is `SetApp`; without it, `ENV["APP_NAME"]` (`EnvApp`); without both,

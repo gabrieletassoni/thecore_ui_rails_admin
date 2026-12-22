@@ -1,6 +1,6 @@
 # Behaviour inventory: thecore_ui_rails_admin
 
-- **ATOM**: thecore_ui_rails_admin, release line 3 (3.13.0)
+- **ATOM**: thecore_ui_rails_admin, release line 3 (3.15.1)
 - **Last full audit**: 2026-12-12
 - **Seams**: [Settings RailsAdmin config](#settings-railsadmin-config) · [Wiring hub](#wiring-hub) · [Per-model RailsAdmin concerns and default navigation](#per-model-railsadmin-concerns-and-default-navigation) · [Root actions](#root-actions) · [Member actions](#member-actions) · [Collection actions](#collection-actions) · [Abilities](#abilities) · [Export and bulk delete concerns](#export-and-bulk-delete-concerns) · [UserPreference model](#userpreference-model) · [SavedFilter model](#savedfilter-model) · [Layouts and assets](#layouts-and-assets)
 
@@ -593,7 +593,9 @@ server restarted.
 is not an action file, e.g. thecore-spot-overrides' `label_methods`), then it runs with
 `RailsAdmin::Config` at once and again after every development code reload, after this gem's base
 configuration; without reloading (test, production) it runs once, and so does the boot configuration.
-Added in 3.15.0 ([#48](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/48)).
+It is called from an ATOM's `after_initialize`; a block given again from the same place (same source
+location, e.g. a loop or code that runs again) replaces the earlier one, so after a reload it runs once
+(3.15.1). Added in 3.15.0 ([#48](https://github.com/gabrieletassoni/thecore_ui_rails_admin/issues/48)).
 
 **UIRA-039 The app name shown in RailsAdmin.** Given the setting `main.app_name` with `raw` `SetApp`,
 then RailsAdmin's main app name is `SetApp`; without it, `ENV["APP_NAME"]` (`EnvApp`); without both,

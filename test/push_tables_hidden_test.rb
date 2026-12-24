@@ -1,11 +1,14 @@
 # frozen_string_literal: true
 
 require 'test_helper'
+require_relative 'support/push_tables_reset'
 
 # PushMessage and PushSubscriber are technical tables: out of the RailsAdmin menu (UIRA-044, #44).
 # The Dummy app has no push tables: built here with the columns the concerns configure, inside the
 # test's transaction.
 class PushTablesHiddenTest < ActiveSupport::TestCase
+  include PushTablesReset
+
   setup do
     connection = ActiveRecord::Base.connection
     connection.create_table(:push_subscribers, force: true) do |t|

@@ -2,6 +2,7 @@
 
 require 'test_helper'
 require 'minitest/mock'
+require_relative '../support/push_tables_reset'
 require_relative '../support/rails_admin_request_tables'
 require_relative '../support/test_users'
 
@@ -14,6 +15,7 @@ end
 # transaction; PushNotificationService.dispatch (the Web Push boundary) is stubbed.
 class PushNotificationTestActionTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
+  include PushTablesReset
   include TestUsers
 
   # thecore_backend_commons' push tables, in migration order.
